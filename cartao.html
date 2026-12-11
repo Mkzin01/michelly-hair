@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0a09">
+<meta name="theme-color" content="#f2f2f7">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Michelly Hair">
 <meta property="og:title" content="O teu cartão Michelly Hair">
 <meta property="og:description" content="Carimbos, próxima marcação e ofertas.">
@@ -15,42 +15,78 @@
 <title>Cartão Michelly Hair</title>
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 <style>
-  body{background:#0b0a09}
-  .wrap{max-width:440px;margin:0 auto;padding:30px 22px calc(40px + var(--safe-b))}
-  .masthead{text-align:center;margin-bottom:26px}
-  .masthead img{width:190px;height:auto;margin:0 auto}
+  .wrap{max-width:460px;margin:0 auto;padding:calc(16px + var(--safe-t)) 18px calc(40px + var(--safe-b))}
+  .masthead{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+  .masthead .t{font-weight:700;font-size:28px;letter-spacing:-.025em}
 
-  /* o cartão */
-  .lux{position:relative;border-radius:10px;padding:26px 22px 24px;background:#0f0e0c;border:1px solid rgba(201,177,131,.35);overflow:hidden;box-shadow:0 30px 60px -20px rgba(0,0,0,.8)}
-  .lux:before{content:"";position:absolute;inset:6px;border:1px solid rgba(242,237,228,.07);border-radius:6px;pointer-events:none}
-  .lux .wm{position:absolute;right:-48px;top:-30px;width:230px;height:230px;opacity:.06;mix-blend-mode:screen;pointer-events:none}
-  .lux .name{font-family:var(--serif);font-size:38px;line-height:1.02;margin-top:14px;color:var(--ivory);font-weight:400}
-  .lux .stamps.big .stamp{width:54px;height:54px}
-  .lux .msg{text-align:center;font-family:var(--serif);font-size:22px;line-height:1.25;color:var(--ivory)}
-  .lux .msg em{color:var(--champ2)}
+  /* passe estilo Wallet */
+  .pass-wrap{perspective:1100px;margin:4px 0 0}
+  .pass{position:relative;border-radius:22px;padding:20px 20px 18px;color:#fff;overflow:hidden;
+    background:radial-gradient(120% 90% at 100% 0%,#2a2620 0%,transparent 55%),linear-gradient(160deg,#1c1b19 0%,#0b0b0b 60%,#151412 100%);
+    box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 24px 50px -18px rgba(0,0,0,.55),0 8px 20px -10px rgba(0,0,0,.4);
+    transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s var(--spring);transform-style:preserve-3d;
+    animation:passIn .9s var(--spring) both}
+  .pass.touch{transition:transform .08s linear}
+  .pass:before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(140deg,rgba(233,207,150,.65),rgba(233,207,150,.08) 40%,rgba(233,207,150,.4));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+  .pass:after{content:"";position:absolute;top:-50%;left:-80%;width:60%;height:200%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.13),transparent);transform:rotate(18deg);animation:shine 6s ease-in-out 1.2s infinite;pointer-events:none}
+  @keyframes passIn{from{opacity:0;transform:translateY(50px) rotateX(24deg) scale(.94)}to{opacity:1;transform:none}}
+  @keyframes shine{0%{left:-80%}22%{left:130%}100%{left:130%}}
+  .pass .wm{position:absolute;right:-40px;bottom:-46px;width:210px;height:210px;opacity:.07;pointer-events:none}
+  .pass .hd{display:flex;align-items:center;gap:10px}
+  .pass .hd .nm{font-size:11px;letter-spacing:.32em;font-weight:500;color:rgba(255,255,255,.9)}
+  .pass .lvl{margin-left:auto;font-size:10.5px;font-weight:700;letter-spacing:.12em;padding:4px 9px;border-radius:20px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.75)}
+  .pass .lvl.vip{background:linear-gradient(160deg,#ecd6a4,#b8925a);color:#1a1408}
+  .pass .lb{font-size:10.5px;letter-spacing:.14em;font-weight:600;color:rgba(255,255,255,.5);text-transform:uppercase}
+  .pass .name{font-family:var(--serif);font-size:31px;line-height:1.1;margin-top:3px;font-weight:500;letter-spacing:-.01em}
+  .pass .stamps.big{justify-content:space-between;margin:20px 0 16px;gap:6px}
+  .pass .stamps.big .stamp{width:min(54px,15vw);height:min(54px,15vw);border-color:rgba(255,255,255,.22);color:rgba(255,255,255,.35)}
+  .pass .stamps.big .stamp.on{box-shadow:0 0 0 1.5px #d4b47a,0 6px 16px rgba(0,0,0,.5)}
+  .pass .stamps.big .stamp.last:not(.on){border-color:rgba(212,180,122,.7);color:#d4b47a}
+  .pass .stamps.big .stamp.last.on{animation:pop .55s var(--spring) both,glow 2.2s ease-in-out 1.2s infinite;animation-delay:calc(var(--i) * 90ms + 150ms),1.4s}
+  @keyframes glow{0%,100%{box-shadow:0 0 0 1.5px #d4b47a,0 0 0 rgba(212,180,122,0)}50%{box-shadow:0 0 0 1.5px #d4b47a,0 0 22px rgba(212,180,122,.75)}}
+  .pass .prog{height:4px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
+  .pass .prog i{display:block;height:100%;background:linear-gradient(90deg,#e8cf98,#b8925a);border-radius:4px;animation:fillbar 1.4s var(--spring) .5s both}
+  .pass .fields{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:8px;margin-top:16px}
+  .pass .fields .v{font-family:var(--round);font-size:17px;font-weight:600;margin-top:2px;letter-spacing:-.01em}
 
-  .btns{display:grid;gap:8px;margin-top:22px}
-  .sec{margin-top:8px}
-  .code{font-family:var(--caps);font-size:22px;letter-spacing:.32em;color:var(--ivory);text-align:center;padding:16px 10px 16px 18px;border-top:1px solid var(--line2);border-bottom:1px solid var(--line2);margin-top:16px}
-  .hist li span:last-child{font-family:var(--caps);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
+  .hero{margin:22px 4px 0;text-align:center}
+  .hero .big{font-weight:700;font-size:23px;line-height:1.2;letter-spacing:-.02em}
+  .hero .big em{font-family:var(--serif);font-style:italic;font-weight:500;color:var(--gold-d)}
+  .hero .sm{color:var(--label2);font-size:14px;margin-top:6px}
 
-  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:80;display:flex;align-items:flex-end;justify-content:center}
-  .overlay .sheet{position:static;transform:none;width:100%}
-  .steps{list-style:none;counter-reset:s;margin-top:18px}
-  .steps li{counter-increment:s;display:flex;gap:14px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
-  .steps li:before{content:counter(s);font-family:var(--serif);font-style:italic;font-size:22px;color:var(--champ);width:16px}
+  .cal{display:flex;gap:14px;align-items:center}
+  .cal .ic{flex:none;width:58px;border-radius:13px;overflow:hidden;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.1);text-align:center}
+  .cal .ic b{display:block;background:#ff3b30;color:#fff;font-size:11px;font-weight:700;letter-spacing:.06em;padding:3px 0;text-transform:uppercase}
+  .cal .ic span{display:block;font-family:var(--round);font-size:26px;font-weight:600;padding:3px 0 5px;color:var(--label)}
+  .tile{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center}
+  .tile svg.i{width:24px;height:24px}
+  .code{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;background:var(--card2);border-radius:12px;padding:10px 10px 10px 16px}
+  .code b{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:19px;letter-spacing:.14em;font-weight:600}
+  .btns{display:grid;gap:10px;margin-top:20px}
+  .hist li span:last-child{color:var(--label2);font-size:15px;white-space:nowrap}
 
-  /* vale */
-  .ticket{position:relative;border-radius:10px;padding:34px 24px 28px;text-align:center;background:#0f0e0c;border:1px solid rgba(201,177,131,.35)}
-  .ticket:before{content:"";position:absolute;inset:6px;border:1px solid rgba(242,237,228,.07);border-radius:6px;pointer-events:none}
-  .ticket .cut{position:absolute;top:58%;width:22px;height:22px;border-radius:50%;background:#0b0a09;border:1px solid rgba(201,177,131,.35)}
-  .ticket .cut.l{left:-12px}.ticket .cut.r{right:-12px}
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:80;display:flex;align-items:flex-end;justify-content:center;animation:fade .3s both}
+  @keyframes fade{from{opacity:0}}
+  .overlay .sheet{position:static;width:100%;animation:up .5s var(--spring) both}
+  @keyframes up{from{transform:translateY(100%)}}
+  .steps{list-style:none;counter-reset:s;margin-top:16px;background:var(--card);border-radius:14px;padding:0 16px}
+  .steps li{counter-increment:s;display:flex;gap:14px;align-items:center;padding:13px 0;border-bottom:.5px solid var(--sep)}
+  .steps li:last-child{border-bottom:0}
+  .steps li:before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:var(--round);font-weight:600;font-size:14px}
+
+  /* vale-oferta */
+  .gift{position:relative;border-radius:22px;padding:24px 22px;overflow:hidden;color:#1a1408;text-align:center;
+    background:linear-gradient(150deg,#f6ecd7 0%,#e5cf9f 45%,#c9a46a 100%);box-shadow:0 24px 50px -18px rgba(120,90,40,.55);animation:passIn .9s var(--spring) both}
+  .gift:after{content:"";position:absolute;top:-50%;left:-80%;width:60%;height:200%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:rotate(18deg);animation:shine 5s ease-in-out 1s infinite}
+  .gift .bow{position:absolute;top:0;bottom:0;left:50%;width:14px;margin-left:-7px;background:rgba(255,255,255,.35)}
+  .gift .in-g{position:relative;z-index:1;background:rgba(255,255,255,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:16px;padding:20px 16px}
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
 const MONTHS=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
@@ -70,68 +106,107 @@ const I={
   home:P('<path d="M12 4v11M7.5 8.5L12 4l4.5 4.5"/><path d="M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/>'),
   wa:P('<path d="M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 8.4 18.6z"/><path d="M9.3 9.2c.2 2.3 2.4 4.6 4.8 5 .6 0 1.2-.6 1.3-1.1l-1.6-.8-.7.7c-.9-.4-1.8-1.3-2.2-2.2l.7-.7-.8-1.6c-.5.1-1.1.7-1.1 1.2z"/>'),
   gift:P('<rect x="4" y="9" width="16" height="11" rx="1"/><path d="M3.5 9h17M12 9v11M12 9c-1.5-3.5-5-4-5-1.8C7 9 12 9 12 9zm0 0c1.5-3.5 5-4 5-1.8C17 9 12 9 12 9z"/>'),
+  users:P('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.6c1.6.6 2.6 2.2 3 4.4"/>'),
+  copy:P('<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>'),
 };
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2200)}
 function decode(s){const b=atob(s.replace(/-/g,'+').replace(/_/g,'/'));return JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))))}
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const box=document.createElement('div');box.className='confetti';const colors=['#a8844b','#d9bd86','#1c1c1e','#f2e6cf','#c9a46a'];
+  box.innerHTML=Array.from({length:80},()=>`<i style="left:${Math.random()*100}%;background:${colors[Math.floor(Math.random()*colors.length)]};--x:${(Math.random()-.5)*200}px;--r:${(Math.random()*900+300)|0}deg;--d:${(Math.random()*1.4+1.8).toFixed(2)}s;animation-delay:${(Math.random()*.5).toFixed(2)}s;width:${6+Math.random()*5}px;height:${9+Math.random()*8}px"></i>`).join('');
+  document.body.append(box);setTimeout(()=>box.remove(),4200);
+}
+// inclinação 3D ao tocar/arrastar o cartão
+function tilt(el){
+  const move=e=>{const r=el.getBoundingClientRect();const p=e.touches?e.touches[0]:e;const x=(p.clientX-r.left)/r.width-.5,y=(p.clientY-r.top)/r.height-.5;
+    el.classList.add('touch');el.style.setProperty('--ry',(x*16).toFixed(2)+'deg');el.style.setProperty('--rx',(-y*12).toFixed(2)+'deg')};
+  const reset=()=>{el.classList.remove('touch');el.style.setProperty('--ry','0deg');el.style.setProperty('--rx','0deg')};
+  el.addEventListener('pointermove',move);el.addEventListener('pointerleave',reset);el.addEventListener('touchmove',move,{passive:true});el.addEventListener('touchend',reset);
+  el.addEventListener('animationend',e=>{if(e.animationName==='passIn')el.style.animation='none'},{once:false});
+}
 
 // Lê os dados do link (o que vem depois de #). Nada é enviado para servidor nenhum.
 function read(){
   const h=location.hash.slice(1); const m=h.match(/^([cv])=(.+)$/);
   if(m){ try{ const d=decode(m[2]); if(m[1]==='c'){ try{localStorage.setItem('mh_card',h)}catch(e){} } return d }catch(e){ return null } }
-  // aberto pelo ecrã inicial sem o link completo: usa o último cartão guardado
   try{ const last=localStorage.getItem('mh_card'); if(last){ history.replaceState(null,'','#'+last); return decode(last.slice(2)) } }catch(e){}
   return null;
 }
-const masthead=`<div class="masthead"><img class="logo-img" src="logo.jpg" alt="Michelly Hair" width="190" height="155"></div>`;
 
 function renderCard(d){
   const first=d.n.trim().split(/\s+/)[0];
   const on=Math.min(d.st,d.need), full=d.st>=d.need, miss=Math.max(0,d.need-d.st);
   const vip=d.vis>=d.vipAt, toVip=d.vipAt-d.vis;
   const sl=d.sl||{}; const owner=sl.o||'Michelly';
+  const h=new Date().getHours(), hello=h<13?'Bom dia':h<20?'Boa tarde':'Boa noite';
   document.title=`Cartão de ${first} · ${sl.n||'Michelly Hair'}`;
   const book=wa(sl.ph,`Olá ${owner}! Sou a ${d.n}, queria marcar um horário.`);
   const shareTxt=`Conheces o ${sl.n}? Usa o meu código ${d.code} na tua primeira visita e ganhas logo o 1.º carimbo no cartão de fidelização (${d.need} visitas = hidratação grátis).${sl.ph?`\nMarcações: https://wa.me/${sl.ph}`:''}`;
+  const nx=d.nx?pd(d.nx.d):null;
   app.innerHTML=`
-  ${masthead}
-  <div class="lux">
-    <img class="wm" src="mono.jpg" alt="">
-    <span class="caps champ">Cartão de fidelização</span>
+  <div class="masthead anim-in"><div><div class="eyebrow">${hello}</div><div class="t">${esc(first)}</div></div>
+    <img class="logo-img" src="mono.jpg" width="44" height="44" alt="Michelly Hair"></div>
+
+  <div class="pass-wrap"><div class="pass" id="pass">
+    <img class="wm logo-dark" src="mono.jpg" alt="">
+    <div class="hd"><img class="logo-dark" src="mono.jpg" width="34" height="34" alt=""><span class="nm">MICHELLY HAIR</span>
+      <span class="lvl${vip?' vip':''}">${vip?'DOURADA':'CLIENTE'}</span></div>
+    <div style="margin-top:18px" class="lb">Cartão de fidelização</div>
     <div class="name">${esc(d.n)}</div>
-    ${vip?'<p class="caps" style="margin-top:8px;color:var(--champ2);letter-spacing:.2em">Cliente Dourada · prioridade na agenda</p>':''}
-    <div class="stamps big" aria-label="${on} de ${d.need} carimbos">${Array.from({length:d.need},(_,i)=>`<i class="stamp${i<on?' on':''}${i===d.need-1?' last':''}">${i===d.need-1?'✦':i+1}</i>`).join('')}</div>
-    <p class="msg">${full?`A tua hidratação <em>grátis</em><br>está à tua espera`:`${miss===1?'Falta':'Faltam'} <em>${plural(miss,'visita','visitas')}</em><br>para a tua hidratação grátis`}</p>
-    <div class="ornament" style="margin:20px 0 12px"><span class="caps" style="font-size:9px">✦</span></div>
-    <p class="center tiny mut">Cada visita de ${d.min}€ ou mais vale 1 carimbo${!vip&&toVip>0?`<br>Mais ${plural(toVip,'visita','visitas')} e passas a Cliente Dourada`:''}</p>
+    <div class="stamps big" aria-label="${on} de ${d.need} carimbos">${Array.from({length:d.need},(_,i)=>`<i class="stamp${i<on?' on':''}${i===d.need-1?' last':''}" style="--i:${i}">${i===d.need-1?'✦':i+1}</i>`).join('')}</div>
+    <div class="prog"><i style="width:${on/d.need*100}%"></i></div>
+    <div class="fields">
+      <div><div class="lb">Carimbos</div><div class="v">${on}/${d.need}</div></div>
+      <div><div class="lb">Visitas</div><div class="v">${d.vis}</div></div>
+      <div><div class="lb">Código</div><div class="v" style="font-size:15px;letter-spacing:.04em">${esc(d.code)}</div></div>
+    </div>
+  </div></div>
+
+  <div class="hero anim">
+    <div class="big">${full?`A tua hidratação <em>grátis</em> está à tua espera!`:`${miss===1?'Falta':'Faltam'} <em>${plural(miss,'visita','visitas')}</em> para a tua hidratação grátis`}</div>
+    <div class="sm">Cada visita de ${d.min}€ ou mais vale 1 carimbo${vip?' · Cliente Dourada: tens prioridade na agenda':toVip>0?` · mais ${plural(toVip,'visita','visitas')} e passas a Cliente Dourada`:''}</div>
   </div>
 
+  <div class="anim">
   ${d.nx?`<h2>Próxima marcação</h2>
-    <p class="serif" style="font-size:26px;line-height:1.15;color:var(--ivory)">${fL(d.nx.d)}${d.nx.h?`<br><em style="color:var(--champ2)">às ${esc(d.nx.h)}</em>`:''}</p>
-    <p class="caps mut" style="margin-top:8px">${esc(d.nx.s)}</p>`:''}
+    <div class="card cal"><div class="ic"><b>${MS[nx.getMonth()]}</b><span>${nx.getDate()}</span></div>
+      <div class="grow"><div style="font-weight:600;font-size:17px">${fL(d.nx.d)}</div>
+      <div class="mut small" style="margin-top:2px">${d.nx.h?`às ${esc(d.nx.h)} · `:''}${esc(d.nx.s)}</div></div></div>`:''}
 
   <div class="btns">
     <a class="btn primary block" href="${esc(book)}" target="_blank" rel="noopener">${I.cal}${d.nx?'Falar com a '+esc(owner):'Marcar horário'}</a>
-    <div class="grid2" style="gap:8px">
-      ${sl.ig?`<a class="btn block" href="https://instagram.com/${esc(sl.ig)}" target="_blank" rel="noopener">${I.ig}Instagram</a>`:''}
-      <button class="btn block" id="addHome" ${sl.ig?'':'style="grid-column:1/-1"'}>${I.home}Guardar</button>
+    <div class="grid2">
+      ${sl.ig?`<a class="btn block" style="background:var(--card);box-shadow:var(--shadow)" href="https://instagram.com/${esc(sl.ig)}" target="_blank" rel="noopener">${I.ig}Instagram</a>`:''}
+      <button class="btn block" style="background:var(--card);box-shadow:var(--shadow)${sl.ig?'':';grid-column:1/-1'}" id="addHome">${I.home}Guardar</button>
     </div>
   </div>
 
   <h2>Traz uma amiga</h2>
-  <p class="small" style="color:var(--txt)">Ela ganha o <b style="font-weight:500;color:var(--ivory)">1.º carimbo grátis</b> e tu ganhas <b style="font-weight:500;color:var(--ivory)">1 carimbo extra</b>. Basta ela dizer o teu código na primeira visita.</p>
-  <div class="code">${esc(d.code)}</div>
-  <a class="btn wa block" style="margin-top:16px" href="${esc(wa('',shareTxt))}" target="_blank" rel="noopener">${I.wa}Enviar o código a uma amiga</a>
+  <div class="card">
+    <div class="row" style="align-items:flex-start;gap:13px"><div class="tile" style="background:var(--gold-t);color:var(--gold-d)">${I.users}</div>
+      <div class="grow small" style="color:var(--label)">Ela ganha o <b>1.º carimbo grátis</b> e tu ganhas <b>1 carimbo extra</b>. Basta ela dizer o teu código na primeira visita.</div></div>
+    <div class="code"><b>${esc(d.code)}</b><button class="btn sm" id="copy" style="background:var(--card)">${I.copy}Copiar</button></div>
+    <a class="btn wa block" style="margin-top:12px" href="${esc(wa('',shareTxt))}" target="_blank" rel="noopener">${I.wa}Enviar a uma amiga</a>
+  </div>
 
   <h2>Oferecer um vale</h2>
-  <p class="small">Um mimo para quem gostas: aniversários, Dia da Mãe, Natal.</p>
-  <a class="btn outline block" style="margin-top:14px" href="${esc(wa(sl.ph,`Olá ${owner}! Queria comprar um vale-oferta para uma amiga. Que opções tens?`))}" target="_blank" rel="noopener">${I.gift}Comprar vale-oferta</a>
+  <div class="card">
+    <div class="row" style="gap:13px"><div class="tile" style="background:rgba(255,59,48,.1);color:#e0352b">${I.gift}</div>
+      <div class="grow small" style="color:var(--label)">Um mimo para quem gostas: aniversários, Dia da Mãe, Natal.</div></div>
+    <a class="btn outline block" style="margin-top:14px" href="${esc(wa(sl.ph,`Olá ${owner}! Queria comprar um vale-oferta para uma amiga. Que opções tens?`))}" target="_blank" rel="noopener">Comprar vale-oferta</a>
+  </div>
 
-  ${d.h&&d.h.length?`<h2>O teu histórico</h2><ul class="list-plain hist">
-    ${d.h.map(v=>`<li><span>${esc(v.s)}${v.r?' <span class="champ">· oferta</span>':''}</span><span>${fD(v.d)}</span></li>`).join('')}</ul>`:''}
+  ${d.h&&d.h.length?`<h2>Histórico</h2><div class="card" style="padding:4px 16px"><ul class="list-plain hist">
+    ${d.h.map(v=>`<li><span>${esc(v.s)}${v.r?' <span class="tag gold" style="margin-left:4px">oferta</span>':''}</span><span>${fD(v.d)}</span></li>`).join('')}</ul></div>`:''}
 
-  <div class="divider"></div>
-  <p class="tiny mut center" style="line-height:1.7">Cartão atualizado a ${fD(d.u)}. Recebes um link novo depois de cada visita.<br>
-  Os teus dados são guardados só pelo ${esc(sl.n||'salão')}, com a tua autorização, para gerir as tuas visitas e enviar-te lembretes. Não são partilhados. Para os consultar, corrigir ou apagar, ou para deixares de receber mensagens, fala com a ${esc(owner)}.</p>`;
+  <p class="tiny mut center" style="line-height:1.6;margin-top:26px;padding:0 8px">Atualizado a ${fD(d.u)}. Recebes um link novo depois de cada visita.<br>
+  Os teus dados são guardados só pelo ${esc(sl.n||'salão')}, com a tua autorização, para gerir as tuas visitas e enviar-te lembretes. Não são partilhados. Para os consultar, corrigir ou apagar, ou para deixares de receber mensagens, fala com a ${esc(owner)}.</p>
+  </div>`;
   document.getElementById('addHome').onclick=addHome;
+  document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(d.code);toast('Código copiado')}catch(e){toast(d.code)}};
+  tilt(document.getElementById('pass'));
+  if(full) setTimeout(confetti,900);
 }
 
 function renderVoucher(v){
@@ -139,24 +214,29 @@ function renderVoucher(v){
   const expired=v.u&&pd(v.u)<new Date(new Date().toDateString());
   document.title=`Vale-oferta · ${sl.n||'Michelly Hair'}`;
   app.innerHTML=`
-  ${masthead}
-  <div class="ticket">
-    <i class="cut l"></i><i class="cut r"></i>
-    <span class="caps champ">Vale-oferta</span>
-    <p class="caps mut" style="margin-top:22px;font-size:9.5px">Para</p>
-    <p class="serif" style="font-size:44px;line-height:1.05;color:var(--ivory)">${esc(v.to)}</p>
-    <div class="ornament" style="margin:18px 20px"><span class="caps" style="font-size:9px">✦</span></div>
-    <p class="serif" style="font-size:27px;line-height:1.2;color:var(--champ2);font-style:italic">${esc(v.w)}</p>
-    ${v.m?`<p style="margin-top:16px;color:var(--txt)">“${esc(v.m)}”</p>`:''}
-    <p class="caps mut" style="margin-top:16px;font-size:9.5px">Com carinho, ${esc(v.f)}</p>
-    <div class="code" style="font-size:19px">${esc(v.c)}</div>
-    <p class="tiny" style="margin-top:12px;color:${expired?'var(--red)':'var(--mut)'}">${expired?'Este vale expirou a '+fD(v.u):'Válido até '+fD(v.u)}</p>
+  <div class="masthead"><div><div class="eyebrow">Tens um presente</div><div class="t">Vale-oferta</div></div>
+    <img class="logo-img" src="mono.jpg" width="44" height="44" alt="Michelly Hair"></div>
+  <div class="gift"><i class="bow"></i>
+    <div class="in-g">
+      <img class="logo-img" src="logo.jpg" width="130" height="106" alt="Michelly Hair" style="margin:0 auto">
+      <div style="font-size:12px;letter-spacing:.14em;font-weight:600;opacity:.6;margin-top:12px">PARA</div>
+      <div style="font-family:var(--serif);font-size:38px;line-height:1.05;font-weight:500">${esc(v.to)}</div>
+      <div style="font-family:var(--serif);font-style:italic;font-size:24px;margin-top:10px;color:#6b4f22">${esc(v.w)}</div>
+      ${v.m?`<p style="margin-top:12px;font-size:15px">“${esc(v.m)}”</p>`:''}
+      <div style="font-size:13px;opacity:.7;margin-top:10px">Com carinho, ${esc(v.f)}</div>
+    </div>
+  </div>
+  <div class="anim">
+  <div class="card" style="margin-top:18px">
+    <div class="row between"><span class="mut small">Código</span><b style="font-family:ui-monospace,Menlo,monospace;letter-spacing:.12em">${esc(v.c)}</b></div>
+    <div class="row between" style="margin-top:10px"><span class="mut small">Validade</span><span style="color:${expired?'var(--red)':'var(--label)'}">${expired?'Expirou a '+fD(v.u):'até '+fD(v.u)}</span></div>
   </div>
   <div class="btns">
     ${expired?'':`<a class="btn primary block" href="${esc(wa(sl.ph,`Olá ${owner}! Recebi um vale-oferta (código ${v.c}) e queria marcar.`))}" target="_blank" rel="noopener">${I.cal}Marcar com este vale</a>`}
-    ${sl.ig?`<a class="btn block" href="https://instagram.com/${esc(sl.ig)}" target="_blank" rel="noopener">${I.ig}Ver o Instagram</a>`:''}
+    ${sl.ig?`<a class="btn block" style="background:var(--card);box-shadow:var(--shadow)" href="https://instagram.com/${esc(sl.ig)}" target="_blank" rel="noopener">${I.ig}Ver o Instagram</a>`:''}
   </div>
-  <p class="tiny mut center" style="margin-top:26px">Apresenta o código na marcação. Vale não convertível em dinheiro.</p>`;
+  <p class="tiny mut center" style="margin-top:22px">Apresenta o código na marcação. Vale não convertível em dinheiro.</p></div>`;
+  if(!expired) setTimeout(confetti,800);
 }
 
 function addHome(){
@@ -167,9 +247,8 @@ function addHome(){
     :'<li>Toca no menu <b>⋮</b>, no canto do Chrome</li><li>Escolhe <b>Adicionar ao ecrã principal</b></li><li>Confirma em <b>Adicionar</b></li>';
   const o=document.createElement('div');o.className='overlay';
   o.innerHTML=`<div class="sheet show"><div class="grab"></div><p class="title">Guardar o <em>cartão</em></p>
-    <p class="mut small" style="margin-top:10px">Fica com o ícone MH no teu telemóvel, como uma app, para veres sempre os teus carimbos.</p>
+    <p class="mut" style="margin-top:8px;font-size:15px">Fica com o ícone MH no teu telemóvel, como uma app, para veres sempre os teus carimbos.</p>
     <ol class="steps">${steps}</ol>
-    <p class="tiny mut" style="margin-top:14px">Quando receberes um cartão novo por WhatsApp, abre-o uma vez e o ícone fica atualizado.</p>
     <div class="foot"><button class="btn primary block">Percebi</button></div></div>`;
   o.onclick=e=>{if(e.target===o||e.target.tagName==='BUTTON')o.remove()};
   document.body.append(o);
@@ -179,8 +258,8 @@ function render(){
   const d=read();
   if(d&&d.t==='c') return renderCard(d);
   if(d&&d.t==='v') return renderVoucher(d);
-  app.innerHTML=`<div class="lock">${masthead}
-    <p class="lead" style="margin:0 auto">Para veres o teu cartão, abre o link que recebeste no WhatsApp.</p></div>`;
+  app.innerHTML=`<div class="lock"><img class="logo-img" src="logo.jpg" width="200" height="164" alt="Michelly Hair" style="margin:0 auto">
+    <p class="lead" style="margin-top:18px">Para veres o teu cartão, abre o link que recebeste no WhatsApp.</p></div>`;
 }
 window.addEventListener('hashchange',render);
 render();

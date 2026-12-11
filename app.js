@@ -289,13 +289,34 @@ function renderApp() {
   $$('.tab').forEach(b => b.onclick = () => { UI.tab = b.dataset.tab; UI.client = null; render(); scrollTo(0, 0); });
   render();
 }
+let lastView = '';
 function render() {
   $$('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === UI.tab));
   const v = $('#view'); if (!v) return;
   if (UI.client && byId(UI.client)) v.innerHTML = viewClient(byId(UI.client));
   else v.innerHTML = ({ hoje: viewToday, clientes: viewClients, numeros: viewNumbers, mais: viewMore })[UI.tab]();
+  const key = UI.client || UI.tab;
+  if (key !== lastView) { v.classList.remove('anim'); void v.offsetWidth; v.classList.add('anim'); lastView = key; countUp(v); }
+  else v.classList.remove('anim');
   bindView(v);
 }
+function countUp(scope) {
+  $$('[data-count]', scope).forEach(el => {
+    const end = Number(el.dataset.count), fmt = el.dataset.fmt || '', t0 = performance.now(), dur = 900;
+    const out = n => fmt === 'eur' ? eur(Math.round(n)) : fmt === 'pct' ? Math.round(n) + '%' : String(Math.round(n));
+    const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = out(end * e); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div'); box.className = 'confetti';
+  const colors = ['#a8844b', '#d9bd86', '#1c1c1e', '#f2e6cf', '#c9a46a'];
+  box.innerHTML = Array.from({ length: 70 }, () => `<i style="left:${Math.random() * 100}%;background:${colors[Math.floor(Math.random() * colors.length)]};--x:${(Math.random() - .5) * 200}px;--r:${(Math.random() * 900 + 300) | 0}deg;--d:${(Math.random() * 1.4 + 1.8).toFixed(2)}s;animation-delay:${(Math.random() * .4).toFixed(2)}s;width:${6 + Math.random() * 5}px;height:${9 + Math.random() * 8}px"></i>`).join('');
+  document.body.append(box); setTimeout(() => box.remove(), 4000);
+  if (navigator.vibrate) navigator.vibrate([18, 40, 18]);
+}
+addEventListener('scroll', () => { const t = $('.top'); if (t) t.classList.toggle('scrolled', scrollY > 6); }, { passive: true });
 
 /* delegação de cliques: data-act="acao" data-id="..." */
 function bindView(scope) {
@@ -310,7 +331,7 @@ function bindView(scope) {
 /* ---------- componentes ---------- */
 const stampsHtml = (c, big = false) => {
   const n = S().need, on = Math.min(c.stamps, n);
-  return `<div class="stamps${big ? ' big' : ''}">${Array.from({ length: n }, (_, i) => `<i class="stamp${i < on ? ' on' : ''}${i === n - 1 ? ' last' : ''}">${big ? (i === n - 1 ? '✦' : i + 1) : ''}</i>`).join('')}</div>`;
+  return `<div class="stamps${big ? ' big' : ''}">${Array.from({ length: n }, (_, i) => `<i class="stamp${i < on ? ' on' : ''}${i === n - 1 ? ' last' : ''}" style="--i:${i}">${big ? (i === n - 1 ? '✦' : i + 1) : ''}</i>`).join('')}</div>`;
 };
 const avatar = (c, size) => `<div class="avatar${isVip(c) ? ' vip' : ''}"${size ? ` style="width:${size}px;height:${size}px;font-size:${Math.round(size * .42)}px"` : ''}>${esc(initials(c))}</div>`;
 function itemCard(c, sub, actions, extra = '') {
@@ -523,21 +544,21 @@ function viewNumbers() {
   return `<h1>Números</h1><p class="lead">${MONTHS[t.getMonth()][0].toUpperCase() + MONTHS[t.getMonth()].slice(1)} ${t.getFullYear()}</p>
   <div class="card feature" style="margin-top:22px">
     <div class="row between"><span class="caps champ">Meta do mês</span><span class="small mut">${eur(s.goal)}</span></div>
-    <div class="serif" style="font-size:52px;line-height:1.05;margin-top:10px;color:var(--ivory)">${eur(rev)}</div>
+    <div style="font-family:var(--round);font-weight:700;font-size:46px;line-height:1.05;margin-top:8px;letter-spacing:-.03em" data-count="${rev}" data-fmt="eur">${eur(rev)}</div>
     <div class="bar"><i style="width:${pct}%;--p:${pct}%"></i></div>
     <p class="small mut" style="margin-top:8px">${Math.round(pct)}% da meta${missingRev > 0 ? ` · faltam ${eur(missingRev)}${avg ? ` (≈ ${Math.ceil(missingRev / avg)} visitas)` : ''}` : ' · meta atingida!'}</p>
-    <p class="small" style="margin-top:4px">Ao ritmo atual fechas o mês em <b class="champ" style="font-weight:500">${eur(Math.round(proj))}</b>.</p>
+    <p class="small" style="margin-top:4px">Ao ritmo atual fechas o mês em <b class="champ" style="font-weight:600">${eur(Math.round(proj))}</b>.</p>
   </div>
   <div class="kpis" style="margin-top:22px">
-    <div class="kpi"><div class="l">Clientes ativas</div><div class="v">${active}</div><div class="h">vieram nos últimos 3 meses</div></div>
-    <div class="kpi"><div class="l">Taxa de retorno</div><div class="v">${rr}%</div><div class="h">voltaram depois da 1.ª visita</div></div>
-    <div class="kpi"><div class="l">Visitas este mês</div><div class="v">${month.length}</div><div class="h">${newM} cliente(s) nova(s)</div></div>
-    <div class="kpi"><div class="l">Valor médio</div><div class="v">${eur(Math.round(avg))}</div><div class="h">por visita</div></div>
-    <div class="kpi"><div class="l">Clientes douradas</div><div class="v">${DB.clients.filter(isVip).length}</div><div class="h">${s.vipAt}+ visitas</div></div>
-    <div class="kpi"><div class="l">Hidratações</div><div class="v">${rewardsM}</div><div class="h">oferecidas este mês</div></div>
+    <div class="kpi"><div class="l">Clientes ativas</div><div class="v" data-count="${active}">${active}</div><div class="h">vieram nos últimos 3 meses</div></div>
+    <div class="kpi"><div class="l">Taxa de retorno</div><div class="v" data-count="${rr}" data-fmt="pct">${rr}%</div><div class="h">voltaram depois da 1.ª visita</div></div>
+    <div class="kpi"><div class="l">Visitas este mês</div><div class="v" data-count="${month.length}">${month.length}</div><div class="h">${newM} cliente(s) nova(s)</div></div>
+    <div class="kpi"><div class="l">Valor médio</div><div class="v" data-count="${Math.round(avg)}" data-fmt="eur">${eur(Math.round(avg))}</div><div class="h">por visita</div></div>
+    <div class="kpi"><div class="l">Clientes douradas</div><div class="v" data-count="${DB.clients.filter(isVip).length}">${DB.clients.filter(isVip).length}</div><div class="h">${s.vipAt}+ visitas</div></div>
+    <div class="kpi"><div class="l">Hidratações</div><div class="v" data-count="${rewardsM}">${rewardsM}</div><div class="h">oferecidas este mês</div></div>
   </div>
   <h2>Últimos 6 meses</h2>
-  <div class="card"><div class="chart">${months.map((m, i) => `<div class="c${i === 5 ? ' cur' : ''}"><b>${mrev[i] ? Math.round(mrev[i]) + '€' : ''}</b><i style="height:${Math.max(2, mrev[i] / mx * 100)}%"></i><span>${MONTHS_S[Number(m.slice(5)) - 1]}</span></div>`).join('')}</div>
+  <div class="card"><div class="chart">${months.map((m, i) => `<div class="c${i === 5 ? ' cur' : ''}" style="--i:${i}"><b>${mrev[i] ? Math.round(mrev[i]) + '€' : ''}</b><i style="height:${Math.max(2, mrev[i] / mx * 100)}%"></i><span>${MONTHS_S[Number(m.slice(5)) - 1]}</span></div>`).join('')}</div>
   <p class="tiny mut" style="margin-top:10px">A faturação conta os valores registados com "+ Carimbo".</p></div>`;
 }
 
@@ -596,7 +617,7 @@ function openSheet(html, onMount) {
   const sh = document.createElement('div'); sh.className = 'sheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true');
   sh.innerHTML = `<div class="grab"></div>${html}`;
   document.body.append(bd, sh);
-  requestAnimationFrame(() => { bd.classList.add('show'); sh.classList.add('show'); });
+  requestAnimationFrame(() => { bd.classList.add('show'); sh.classList.add('show'); document.body.classList.add('sheet-open'); });
   bd.onclick = () => closeSheet();
   $$('[data-close]', sh).forEach(b => b.onclick = () => closeSheet());
   bindView(sh);
@@ -604,9 +625,10 @@ function openSheet(html, onMount) {
   return sh;
 }
 function closeSheet(instant) {
+  if (!instant) document.body.classList.remove('sheet-open');
   $$('.backdrop,.sheet').forEach(el => {
     if (instant) return el.remove();
-    el.classList.remove('show'); setTimeout(() => el.remove(), 260);
+    el.classList.remove('show'); setTimeout(() => el.remove(), 450);
   });
 }
 const catChips = (name, sel) => `<div class="chips" data-chips="${name}">${Object.entries(CATS).map(([k, v]) => `<button type="button" class="chip${k === sel ? ' on' : ''}" data-v="${k}">${v.l}</button>`).join('')}</div><input type="hidden" name="${name}" value="${sel}">`;
@@ -752,9 +774,10 @@ const ACT = {
 
   afterVisit(id, info) {
     const c = byId(id), s = S(), full = c.stamps >= s.need;
+    if (full || info.newVip) setTimeout(confetti, 450);
     openSheet(`<p class="title center">${info.stamp ? 'Carimbo <em>adicionado</em>' : 'Visita <em>registada</em>'}</p>
       ${stampsHtml(c, true)}
-      <p class="center mut">${full ? `<b class="champ" style="font-weight:500">Cartão completo.</b> ${esc(first(c))} ganhou uma hidratação grátis.` : `${esc(first(c))} tem ${Math.min(c.stamps, s.need)}/${s.need}. ${missingTxt(c).replace('para', 'até à')}`}</p>
+      <p class="center mut">${full ? `<b class="champ" style="font-weight:600">Cartão completo!</b> ${esc(first(c))} ganhou uma hidratação grátis.` : `${esc(first(c))} tem ${Math.min(c.stamps, s.need)}/${s.need}. ${missingTxt(c).replace('para', 'até à')}`}</p>
       ${info.newVip ? `<div class="note center"><b>${esc(first(c))} passou a Cliente Dourada.</b><br>Tem prioridade na agenda a partir de hoje.</div>` : ''}
       <div class="foot">
         ${full ? `<button class="btn primary block" data-act="reward" data-id="${c.id}">${ICON.gift}Oferecer hidratação</button>` : ''}
@@ -772,7 +795,7 @@ const ACT = {
     if (!confirm(`Oferecer a hidratação grátis à ${first(c)}? O cartão recomeça.`)) return;
     c.stamps -= s.need; c.rewards = (c.rewards || 0) + 1;
     c.visits.push({ id: uid(), date: iso(today()), t: Date.now(), cat: 'tratamento', desc: 'Hidratação (oferta do cartão)', value: 0, reward: true });
-    save(); render();
+    save(); render(); setTimeout(confetti, 300);
     openSheet(`<p class="title center">Hidratação <em>oferecida</em></p>
       <p class="center mut">O cartão da ${esc(first(c))} recomeçou${c.stamps ? ` (já tem ${c.stamps} carimbo)` : ''}.</p>
       ${stampsHtml(c, true)}
