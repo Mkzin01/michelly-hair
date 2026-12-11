@@ -1,0 +1,979 @@
+/* Michelly Hair — Painel da cabeleireira
+   Tudo corre no telemóvel: os dados ficam guardados neste dispositivo (localStorage),
+   protegidos por PIN. Nada é enviado para nenhum servidor. */
+'use strict';
+
+const LS_KEY = 'mh_salao_v1';
+const SS_KEY = 'mh_unlocked';
+const LOCK_AFTER_MS = 5 * 60 * 1000;
+
+// Tempos de manutenção (dias) e frases para as mensagens
+const CATS = {
+  coloracao:  { l: 'Coloração',        d: 35, desde: 'a tua coloração',     da: 'da tua coloração' },
+  madeixas:   { l: 'Madeixas',         d: 56, desde: 'as tuas madeixas',    da: 'das tuas madeixas' },
+  balayage:   { l: 'Balayage',         d: 56, desde: 'o teu balayage',      da: 'do teu balayage' },
+  alisamento: { l: 'Alisamento',       d: 84, desde: 'o teu alisamento',    da: 'do teu alisamento' },
+  tratamento: { l: 'Tratamento',       d: 28, desde: 'o teu tratamento',    da: 'do teu tratamento' },
+  corte:      { l: 'Corte / Brushing', d: 42, desde: 'o teu corte',         da: 'do teu corte' },
+  outro:      { l: 'Outro serviço',    d: 42, desde: 'a tua última visita', da: 'da tua próxima visita' },
+};
+
+const DEFAULTS = {
+  salon: 'Michelly Hair', owner: 'Michelly', phone: '', instagram: '', review: '', baseUrl: '',
+  goal: 3000, minValue: 25, need: 5, vipAt: 10,
+  bdayGift: 'um tratamento a metade do preço',
+  lostOffer: '10% de desconto no próximo serviço',
+  pinHash: '',
+};
+
+const MONTHS = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const MONTHS_S = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const WEEKDAYS = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+
+/* ---------- utilitários ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const daysBetween = (a, b) => Math.round((b - a) / 864e5);
+const fmtD = s => { const d = parseD(s); return `${d.getDate()} ${MONTHS_S[d.getMonth()]}`; };
+const fmtDY = s => { const d = parseD(s); return `${d.getDate()} ${MONTHS_S[d.getMonth()]} ${d.getFullYear()}`; };
+const fmtLong = s => { const d = parseD(s); return `${WEEKDAYS[d.getDay()]}, ${d.getDate()} de ${MONTHS[d.getMonth()]}`; };
+const eur = n => (Math.round(n * 100) / 100).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0 });
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+const falta = (n, s, p) => `${n === 1 ? 'Falta' : 'Faltam'} ${plural(n, s, p)}`;
+const first = c => c.name.trim().split(/\s+/)[0];
+const initials = c => c.name.trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ---------- dados ---------- */
+let DB = loadDB();
+function loadDB() {
+  let d; try { d = JSON.parse(localStorage.getItem(LS_KEY)); } catch (e) { /* vazio */ }
+  d = d || {};
+  d.settings = Object.assign({}, DEFAULTS, d.settings || {});
+  d.clients = d.clients || [];
+  d.vouchers = d.vouchers || [];
+  d.clients.forEach(c => { c.visits = (c.visits || []).sort((x, y) => x.date.localeCompare(y.date) || (x.t || 0) - (y.t || 0)); });
+  return d;
+}
+function save() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
+  catch (e) { alert('Não foi possível guardar. O armazenamento do telemóvel pode estar cheio.'); }
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+const S = () => DB.settings;
+const byId = id => DB.clients.find(c => c.id === id);
+
+/* ---------- regras da cliente ---------- */
+const paid = c => c.visits.filter(v => !v.reward);
+const lastPaid = c => { const p = paid(c); return p[p.length - 1]; };
+const isVip = c => paid(c).length >= S().vipAt;
+const canMsg = c => !!(c.consent && c.consent.msgs);
+const hasFuture = c => !!(c.next && c.next.date >= iso(today()));
+const sortVisits = c => c.visits.sort((a, b) => a.date.localeCompare(b.date) || (a.t || 0) - (b.t || 0));
+
+function rhythm(c) {
+  const p = paid(c); const lv = p[p.length - 1];
+  if (!lv) return null;
+  if (p.length >= 3) {
+    const r = p.slice(-6); let sum = 0;
+    for (let i = 1; i < r.length; i++) sum += daysBetween(parseD(r[i - 1].date), parseD(r[i].date));
+    const avg = Math.round(sum / (r.length - 1));
+    if (avg >= 10) return { d: Math.min(avg, 150), real: true };
+  }
+  return { d: (CATS[lv.cat] || CATS.outro).d, real: false };
+}
+function status(c) {
+  const lv = lastPaid(c);
+  if (!lv) return { isNew: true };
+  const r = rhythm(c);
+  const since = daysBetween(parseD(lv.date), today());
+  const due = addDays(parseD(lv.date), r.d);
+  return { lv, r, since, due, toDue: daysBetween(today(), due), lost: since > 90, appt: hasFuture(c) };
+}
+function contactedSince(c, days) {
+  return c.contacted && daysBetween(parseD(c.contacted), today()) < days;
+}
+const weeksTxt = days => { const w = Math.max(1, Math.round(days / 7)); return plural(w, 'semana', 'semanas'); };
+const missing = c => Math.max(0, S().need - c.stamps);
+function missingTxt(c) {
+  const n = missing(c);
+  return n > 0 ? `${falta(n, 'visita', 'visitas')} para a hidratação grátis.` : 'Já tens uma hidratação grátis à tua espera!';
+}
+function genCode(name) {
+  const base = (name.normalize('NFD').replace(/[^\p{L}]/gu, '').toUpperCase() || 'MH').slice(0, 4);
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code;
+  do { code = base + '-' + Array.from({ length: 3 }, () => abc[Math.floor(Math.random() * abc.length)]).join(''); }
+  while (DB.clients.some(c => c.code === code));
+  return code;
+}
+
+/* ---------- WhatsApp ---------- */
+function phoneIntl(p) {
+  let d = String(p || '').replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.length === 9) d = '351' + d;
+  return d;
+}
+const waUrl = (phone, text) => `https://wa.me/${phone ? phoneIntl(phone) : ''}?text=${encodeURIComponent(text)}`;
+function openWa(phone, text) { window.open(waUrl(phone, text), '_blank', 'noopener'); }
+const sig = () => `\n— ${S().owner}, ${S().salon}`;
+
+/* ---------- links de cartão e vale ---------- */
+function b64url(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  let bin = ''; bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function baseUrl() {
+  let b = (S().baseUrl || '').trim();
+  if (!b) b = location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '');
+  return b.endsWith('/') ? b : b + '/';
+}
+function cardLink(c) {
+  const s = S();
+  const payload = {
+    t: 'c', n: c.name, st: c.stamps, need: s.need, min: s.minValue,
+    vis: paid(c).length, vipAt: s.vipAt, code: c.code,
+    nx: hasFuture(c) ? { d: c.next.date, h: c.next.time, s: c.next.desc || (CATS[c.next.cat] || CATS.outro).l } : null,
+    h: c.visits.slice(-12).reverse().map(v => ({ d: v.date, s: v.desc || (CATS[v.cat] || CATS.outro).l, r: v.reward ? 1 : 0 })),
+    sl: { n: s.salon, o: s.owner, ph: phoneIntl(s.phone), ig: s.instagram.replace(/^@/, '') },
+    u: iso(today()),
+  };
+  return baseUrl() + 'cartao.html#c=' + b64url(payload);
+}
+function voucherLink(v) {
+  const s = S();
+  return baseUrl() + 'cartao.html#v=' + b64url({ t: 'v', ...v, sl: { n: s.salon, o: s.owner, ph: phoneIntl(s.phone), ig: s.instagram.replace(/^@/, '') } });
+}
+
+/* ---------- mensagens ---------- */
+const MSG = {
+  card: c => `Olá ${first(c)}! 💛 Aqui está o teu cartão ${S().salon} atualizado: ${Math.min(c.stamps, S().need)}/${S().need} carimbos. ${missingTxt(c)}\n\n${cardLink(c)}${sig()}`,
+  recall: (c, st) => `Olá ${first(c)}! Já passaram ${weeksTxt(st.since)} desde ${(CATS[st.lv.cat] || CATS.outro).desde}. ${missingTxt(c)} Queres que te reserve um horário esta semana? 💛${sig()}`,
+  bday: c => `Feliz aniversário, ${first(c)}! 🎂✨ Este mês é teu: tens ${S().bdayGift} até ao fim de ${MONTHS[today().getMonth()]}. Queres que te marque um horário para te mimares?${sig()}`,
+  lost: (c, st) => `Olá ${first(c)}, tenho saudades tuas! 💛 Já não te vejo há ${plural(Math.max(3, Math.floor(st.since / 30)), 'mês', 'meses')}. Para voltares, guardei-te ${S().lostOffer}. Queres que te reserve um horário?${sig()}`,
+  remind: c => `Olá ${first(c)}! Só para lembrar: amanhã, ${fmtLong(c.next.date)}${c.next.time ? `, às ${c.next.time}` : ''}, tens marcação no ${S().salon}${c.next.desc || c.next.cat ? ` (${c.next.desc || (CATS[c.next.cat] || CATS.outro).l})` : ''}. Se não puderes vir, avisa-me por favor para eu dar a vaga a outra cliente. Até amanhã! 💛`,
+  confirm: c => `Olá ${first(c)}! Ficou marcado: ${fmtLong(c.next.date)}${c.next.time ? ` às ${c.next.time}` : ''}${c.next.desc || c.next.cat ? ` — ${c.next.desc || (CATS[c.next.cat] || CATS.outro).l}` : ''}. Na véspera envio-te um lembrete. Até lá! 💛${sig()}`,
+  review: c => `Obrigada pela visita, ${first(c)}! 💛 Se gostaste do resultado, deixas-me uma avaliação no Google? Demora 30 segundos e ajuda imenso um salão pequeno como o meu:\n${S().review}`,
+  vaga: (c, slot, st) => `Olá ${first(c)}! Tenho uma vaga ${slot} e lembrei-me logo de ti — já está quase na altura ${(CATS[st.lv.cat] || CATS.outro).da}. Queres ficar com ela? É para quem responder primeiro 😊${sig()}`,
+  consent: name => `Olá ${name || ''}! Sou a ${S().owner}, do ${S().salon} 💛 Para te dar o cartão de fidelização (${S().need} visitas = hidratação grátis), preciso da tua autorização para guardar o teu nome, telemóvel, data de aniversário e o histórico dos serviços, e para te enviar lembretes e ofertas por WhatsApp. Os dados ficam só comigo, não são partilhados com ninguém, e podes pedir para os ver ou apagar quando quiseres. Respondes "SIM" para aceitar?`,
+  thanksRef: (ref, friend) => `Olá ${first(ref)}! Obrigada por me trazeres a ${first(friend)} 💛 Ganhaste 1 carimbo extra no teu cartão!\n\n${cardLink(ref)}${sig()}`,
+  vip: c => `${first(c)}, chegaste às ${S().vipAt} visitas! ✨ A partir de hoje és Cliente Dourada do ${S().salon}: tens prioridade na agenda e és a primeira a saber das vagas. Obrigada pela confiança 💛${sig()}`,
+};
+
+/* ---------- PIN ---------- */
+async function hashPin(p) {
+  const s = 'mh-salao::' + p;
+  if (window.crypto && crypto.subtle) {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+  let h = 5381; for (const ch of s) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0;
+  return 'f' + h.toString(16);
+}
+
+/* ---------- arranque ---------- */
+const UI = { tab: 'hoje', client: null, q: '' };
+const root = $('#root');
+function boot() {
+  if (!S().pinHash) return renderSetup();
+  if (sessionStorage.getItem(SS_KEY) === '1') return renderApp();
+  renderLock();
+}
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (hiddenAt && Date.now() - hiddenAt > LOCK_AFTER_MS && S().pinHash) { sessionStorage.removeItem(SS_KEY); closeSheet(); renderLock(); }
+});
+
+const logo = (size = 40) => `<img class="logo-img" src="mono.jpg" width="${size}" height="${size}" alt="MH">`;
+const logoFull = (w = 240) => `<img class="logo-img" src="logo.jpg" width="${w}" height="${Math.round(w * .818)}" alt="Michelly Hair" style="margin:0 auto">`;
+const P = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  plus: P('<path d="M12 5v14M5 12h14"/>'),
+  stamp: P('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5l1.3 3.2 3.2 1.3-3.2 1.3L12 16.5l-1.3-3.2L7.5 12l3.2-1.3z"/>'),
+  clock: P('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  lock: P('<rect x="5.5" y="10.5" width="13" height="9" rx="1.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>'),
+  today: P('<rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M4 9.5h16M8.5 3.5v4M15.5 3.5v4"/><circle cx="12" cy="14.5" r="1.2"/>'),
+  users: P('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.6c1.6.6 2.6 2.2 3 4.4"/>'),
+  chart: P('<path d="M4 20h16"/><path d="M7 16.5v-4M12 16.5V7M17 16.5v-7"/>'),
+  more: P('<path d="M4 7h16M4 12h16M4 17h10"/>'),
+  phone: P('<path d="M6.5 4h3l1.5 4-2 1.2a10 10 0 0 0 5.8 5.8l1.2-2 4 1.5v3A1.5 1.5 0 0 1 18.5 19 14.5 14.5 0 0 1 5 5.5 1.5 1.5 0 0 1 6.5 4z"/>'),
+  gift: P('<rect x="4" y="9" width="16" height="11" rx="1"/><path d="M3.5 9h17M12 9v11M12 9c-1.5-3.5-5-4-5-1.8C7 9 12 9 12 9zm0 0c1.5-3.5 5-4 5-1.8C17 9 12 9 12 9z"/>'),
+  star: P('<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.3L12 16l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z"/>'),
+  back: P('<path d="M14.5 6l-6 6 6 6"/>'),
+  search: P('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>'),
+  wa: P('<path d="M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 8.4 18.6z"/><path d="M9.3 9.2c.2 2.3 2.4 4.6 4.8 5 .6 0 1.2-.6 1.3-1.1l-1.6-.8-.7.7c-.9-.4-1.8-1.3-2.2-2.2l.7-.7-.8-1.6c-.5.1-1.1.7-1.1 1.2z"/>'),
+  calendar: P('<rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M4 9.5h16M8.5 3.5v4M15.5 3.5v4"/>'),
+};
+
+function renderSetup() {
+  root.innerHTML = `
+  <div class="lock" style="justify-content:flex-start;padding-top:48px">
+    ${logoFull(220)}
+    <div class="ornament" style="width:100%"><span class="caps">Bem-vinda</span></div>
+    <p class="lead" style="margin:0 auto">Vamos preparar o painel do salão. Demora um minuto.</p>
+    <form id="setup" style="width:100%;text-align:left;margin-top:10px">
+      <label class="f"><span>Nome do salão</span><input class="in" name="salon" value="${esc(S().salon)}" required></label>
+      <label class="f"><span>O teu primeiro nome (aparece nas mensagens)</span><input class="in" name="owner" value="${esc(S().owner)}" required></label>
+      <label class="f"><span>Telemóvel do salão (WhatsApp)</span><input class="in" name="phone" inputmode="tel" placeholder="912 345 678" required></label>
+      <label class="f"><span>Instagram (opcional)</span><input class="in" name="instagram" placeholder="@michellyhair"></label>
+      <div class="grid2">
+        <label class="f"><span>PIN (4 a 6 números)</span><input class="in" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" required autocomplete="new-password"></label>
+        <label class="f"><span>Repetir PIN</span><input class="in" name="pin2" type="password" inputmode="numeric" pattern="[0-9]{4,6}" required autocomplete="new-password"></label>
+      </div>
+      <p class="note">Os dados das clientes ficam guardados <b>só neste telemóvel</b> e protegidos por este PIN. Faz uma cópia de segurança de vez em quando (em <b>Mais</b>).</p>
+      <button class="btn primary block" style="margin-top:26px">Começar</button>
+    </form>
+  </div>`;
+  $('#setup').onsubmit = async e => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    if (f.pin !== f.pin2) return toast('Os PIN não coincidem.');
+    Object.assign(S(), { salon: f.salon.trim(), owner: f.owner.trim(), phone: f.phone.trim(), instagram: f.instagram.trim(), pinHash: await hashPin(f.pin) });
+    save(); sessionStorage.setItem(SS_KEY, '1'); renderApp();
+  };
+}
+
+let fails = 0, blockedUntil = 0;
+function renderLock() {
+  root.innerHTML = `
+  <div class="lock">
+    ${logoFull(260)}
+    <p class="caps mut" style="margin-top:6px">Painel do salão</p>
+    <form id="lockf" style="width:100%">
+      <input class="in" id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN" aria-label="PIN" maxlength="6">
+      <button class="btn primary block" style="margin-top:22px">Entrar</button>
+      <p id="lockmsg" class="small mut" style="margin-top:12px;min-height:20px"></p>
+    </form>
+  </div>`;
+  const pin = $('#pin'); setTimeout(() => pin.focus(), 50);
+  $('#lockf').onsubmit = async e => {
+    e.preventDefault();
+    if (Date.now() < blockedUntil) return ($('#lockmsg').textContent = 'Demasiadas tentativas. Espera 30 segundos.');
+    if (await hashPin(pin.value) === S().pinHash) { fails = 0; sessionStorage.setItem(SS_KEY, '1'); renderApp(); }
+    else {
+      fails++; pin.value = '';
+      if (fails >= 5) { blockedUntil = Date.now() + 30000; fails = 0; }
+      $('#lockmsg').textContent = 'PIN errado.';
+    }
+  };
+}
+
+/* ---------- casca da app ---------- */
+const TABS = [
+  ['hoje', 'today', 'Hoje'], ['clientes', 'users', 'Clientes'], ['numeros', 'chart', 'Números'], ['mais', 'more', 'Mais'],
+];
+function renderApp() {
+  root.innerHTML = `
+  <div class="app">
+    <header class="top"><div class="row">${logo(40)}<div class="brand grow">${esc(S().salon)}</div>
+      <button class="icon-btn" id="lockbtn" aria-label="Bloquear">${ICON.lock}</button></div></header>
+    <main id="view"></main>
+  </div>
+  <nav class="tabs"><div class="in-tabs">${TABS.map(([k, i, l]) => `<button class="tab" data-tab="${k}">${ICON[i]}${l}</button>`).join('')}</div></nav>`;
+  $('#lockbtn').onclick = () => { sessionStorage.removeItem(SS_KEY); renderLock(); };
+  $$('.tab').forEach(b => b.onclick = () => { UI.tab = b.dataset.tab; UI.client = null; render(); scrollTo(0, 0); });
+  render();
+}
+function render() {
+  $$('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === UI.tab));
+  const v = $('#view'); if (!v) return;
+  if (UI.client && byId(UI.client)) v.innerHTML = viewClient(byId(UI.client));
+  else v.innerHTML = ({ hoje: viewToday, clientes: viewClients, numeros: viewNumbers, mais: viewMore })[UI.tab]();
+  bindView(v);
+}
+
+/* delegação de cliques: data-act="acao" data-id="..." */
+function bindView(scope) {
+  $$('.btn.wa', scope).forEach(b => { if (!b.querySelector('svg')) b.insertAdjacentHTML('afterbegin', ICON.wa); });
+  $$('[data-act]', scope).forEach(el => {
+    el.addEventListener('click', ev => { ev.stopPropagation(); ACT[el.dataset.act]?.(el.dataset.id, el); });
+  });
+  const q = $('#q', scope);
+  if (q) q.oninput = () => { UI.q = q.value; $('#clist').innerHTML = clientList(); bindView($('#clist')); };
+}
+
+/* ---------- componentes ---------- */
+const stampsHtml = (c, big = false) => {
+  const n = S().need, on = Math.min(c.stamps, n);
+  return `<div class="stamps${big ? ' big' : ''}">${Array.from({ length: n }, (_, i) => `<i class="stamp${i < on ? ' on' : ''}${i === n - 1 ? ' last' : ''}">${big ? (i === n - 1 ? '✦' : i + 1) : ''}</i>`).join('')}</div>`;
+};
+const avatar = (c, size) => `<div class="avatar${isVip(c) ? ' vip' : ''}"${size ? ` style="width:${size}px;height:${size}px;font-size:${Math.round(size * .42)}px"` : ''}>${esc(initials(c))}</div>`;
+function itemCard(c, sub, actions, extra = '') {
+  return `<div class="card${isVip(c) ? ' goldline' : ''}">
+    <div class="item" data-act="open" data-id="${c.id}" style="cursor:pointer">${avatar(c)}
+      <div class="grow"><div class="row between"><div class="who ellipsis">${esc(c.name)}</div>${stampsHtml(c)}</div>
+      <div class="sub">${sub}</div>${extra}</div></div>
+    ${actions ? `<div class="actions">${actions}</div>` : ''}</div>`;
+}
+const svcLabel = v => esc(v.desc || (CATS[v.cat] || CATS.outro).l);
+
+/* ---------- HOJE ---------- */
+function viewToday() {
+  const t = today(), ti = iso(t), tm = iso(addDays(t, 1));
+  const h = new Date().getHours();
+  const hello = h < 13 ? 'Bom dia' : h < 20 ? 'Boa tarde' : 'Boa noite';
+
+  const agenda = DB.clients.filter(c => c.next && c.next.date === ti).sort((a, b) => (a.next.time || '').localeCompare(b.next.time || ''));
+  const remind = DB.clients.filter(c => c.next && c.next.date === tm && !c.next.reminded && canMsg(c));
+  const recall = DB.clients.map(c => [c, status(c)]).filter(([c, st]) =>
+    !st.isNew && !st.lost && !st.appt && canMsg(c) && st.toDue <= 3 &&
+    !(c.snooze && c.snooze > ti) && !(c.contacted && c.contacted >= st.lv.date && contactedSince(c, 7))
+  ).sort((a, b) => a[1].toDue - b[1].toDue);
+  const yr = t.getFullYear();
+  const bdays = DB.clients.filter(c => c.bday && Number(c.bday.split('-')[0]) === t.getMonth() + 1 && c.bdaySent !== yr && canMsg(c))
+    .sort((a, b) => a.bday.localeCompare(b.bday));
+  const lost = DB.clients.map(c => [c, status(c)]).filter(([c, st]) => st.lost && !st.appt && canMsg(c) && !contactedSince(c, 30))
+    .sort((a, b) => a[1].since - b[1].since);
+
+  const backupOld = DB.clients.length >= 3 && (!DB.lastBackup || daysBetween(parseD(DB.lastBackup), t) > 14);
+  const totalTodo = remind.length + recall.length + bdays.length + lost.length;
+
+  let html = `
+    <p class="eyebrow">${fmtLong(ti)}</p>
+    <h1 style="margin-top:10px">${hello},<br><em>${esc(S().owner)}</em></h1>
+    <p class="lead">${totalTodo ? `Tens ${plural(totalTodo, 'mensagem', 'mensagens')} para enviar hoje. Cada uma é uma cliente que volta.` : 'Está tudo em dia por hoje.'}</p>
+    <div class="quick">
+      <button class="btn" data-act="newClient">${ICON.plus}Nova cliente</button>
+      <button class="btn primary" data-act="pickClose">${ICON.stamp}Carimbo</button>
+      <button class="btn" data-act="vaga">${ICON.clock}Tenho vaga</button>
+    </div>`;
+
+  if (backupOld) html += `<div class="note" style="margin-top:16px">Já passaram mais de 2 semanas sem cópia de segurança. <a href="#" data-act="backup">Fazer agora</a></div>`;
+
+  if (agenda.length) {
+    html += `<h2>Agenda de hoje <span class="count">${agenda.length}</span></h2>` + agenda.map(c =>
+      itemCard(c, `${c.next.time ? `<b class="gold">${esc(c.next.time)}</b> · ` : ''}${esc(c.next.desc || (CATS[c.next.cat] || CATS.outro).l)}`,
+        `<button class="btn primary sm" data-act="close" data-id="${c.id}">Fechar conta</button>`)).join('');
+  }
+  if (remind.length) {
+    html += `<h2>Lembrar marcação de amanhã <span class="count">${remind.length}</span></h2>` + remind.map(c =>
+      itemCard(c, `Amanhã${c.next.time ? ` às ${esc(c.next.time)}` : ''} · ${esc(c.next.desc || (CATS[c.next.cat] || CATS.outro).l)}`,
+        `<button class="btn wa sm" data-act="remind" data-id="${c.id}">Enviar lembrete</button>`)).join('');
+  }
+
+  html += `<h2>Chamar de volta <span class="count">${recall.length}</span></h2>`;
+  html += recall.length ? recall.map(([c, st]) => {
+    const late = st.toDue < 0 ? `<span class="tag red">${plural(-st.toDue, 'dia', 'dias')} depois da data</span>` : st.toDue === 0 ? `<span class="tag gold">É hoje</span>` : `<span class="tag gold">${falta(st.toDue, 'dia', 'dias')}</span>`;
+    return itemCard(c,
+      `${weeksTxt(st.since)} desde ${svcLabel(st.lv).toLowerCase()} · ${st.r.real ? `ritmo dela: ${weeksTxt(st.r.d)}` : `manutenção: ${weeksTxt(st.r.d)}`}`,
+      `<button class="btn wa sm" data-act="recall" data-id="${c.id}">Chamar</button>
+       <button class="btn sm" data-act="appt" data-id="${c.id}">Já marcou</button>
+       <button class="btn ghost sm" data-act="snooze" data-id="${c.id}">Adiar 1 semana</button>`,
+      `<div class="tags">${late}${isVip(c) ? '<span class="tag gold">Dourada</span>' : ''}</div>`);
+  }).join('') : `<div class="empty">Ninguém para chamar hoje. As clientes aparecem aqui uns dias antes do tempo de manutenção.</div>`;
+
+  if (bdays.length) {
+    html += `<h2>Aniversários este mês <span class="count">${bdays.length}</span></h2>` + bdays.map(c => {
+      const [m, d] = c.bday.split('-').map(Number);
+      return itemCard(c, `Faz anos a ${d} de ${MONTHS[m - 1]} · mimo: ${esc(S().bdayGift)}`,
+        `<button class="btn wa sm" data-act="bday" data-id="${c.id}">Dar os parabéns</button>`);
+    }).join('');
+  }
+  if (lost.length) {
+    html += `<h2>Recuperar clientes <span class="count">${lost.length}</span></h2>
+      <p class="small mut" style="margin:-4px 0 10px">Não voltam há mais de 3 meses.</p>` + lost.map(([c, st]) =>
+      itemCard(c, `Última visita: ${fmtDY(st.lv.date)} (${plural(Math.floor(st.since / 30), 'mês', 'meses')})`,
+        `<button class="btn wa sm" data-act="lost" data-id="${c.id}">"Tenho saudades tuas"</button>`)).join('');
+  }
+  if (!DB.clients.length) {
+    html += `<div class="divider"></div><div class="card center" style="padding:24px">
+      <p class="serif" style="font-size:22px">Começa pela primeira cliente</p>
+      <p class="mut small" style="margin:6px 0 14px">Adiciona-a ao fechar a conta: ela recebe o cartão no WhatsApp e já sai com o 1.º carimbo.</p>
+      <button class="btn primary" data-act="newClient">+ Nova cliente</button></div>`;
+  }
+  return html;
+}
+
+/* ---------- CLIENTES ---------- */
+function clientList() {
+  const q = UI.q.trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+  const list = DB.clients.filter(c => !q || (c.name + ' ' + c.phone + ' ' + c.code).toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').includes(q))
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+  if (!list.length) return `<div class="empty">${DB.clients.length ? 'Nenhuma cliente encontrada.' : 'Ainda não há clientes.'}</div>`;
+  return list.map(c => {
+    const st = status(c);
+    let sub = st.isNew ? 'Sem visitas registadas' : `Última: ${fmtD(st.lv.date)} · ${svcLabel(st.lv)}`;
+    let tags = '';
+    if (isVip(c)) tags += '<span class="tag gold">Dourada</span>';
+    if (st.appt) tags += `<span class="tag green">Marcada ${fmtD(c.next.date)}</span>`;
+    else if (st.lost) tags += '<span class="tag red">+3 meses</span>';
+    else if (!st.isNew && st.toDue <= 3) tags += '<span class="tag gold">Chamar</span>';
+    if (c.stamps >= S().need) tags += '<span class="tag gold">Hidratação grátis</span>';
+    if (!canMsg(c)) tags += '<span class="tag">Sem mensagens</span>';
+    return itemCard(c, sub, '', tags ? `<div class="tags">${tags}</div>` : '');
+  }).join('');
+}
+function viewClients() {
+  return `<div class="row between"><h1>Clientes</h1><button class="btn primary sm" data-act="newClient">${ICON.plus}Nova</button></div>
+    <p class="lead">${plural(DB.clients.length, 'cliente', 'clientes')} · ${DB.clients.filter(isVip).length} douradas</p>
+    <div class="search" style="margin:22px 0 18px">${ICON.search}<input class="in" id="q" placeholder="Procurar por nome, telemóvel ou código" value="${esc(UI.q)}" autocomplete="off"></div>
+    <div id="clist">${clientList()}</div>`;
+}
+
+/* ---------- FICHA DA CLIENTE ---------- */
+function viewClient(c) {
+  const st = status(c), s = S(), p = paid(c);
+  const total = p.reduce((a, v) => a + (v.value || 0), 0);
+  const toVip = s.vipAt - p.length;
+  const referrer = c.refBy && DB.clients.find(x => x.code === c.refBy);
+  const pr = c.profile || {};
+  return `
+  <button class="back" data-act="back">${ICON.back}Voltar</button>
+  <div class="row" style="margin-top:14px;gap:16px">${avatar(c, 62)}
+    <div class="grow"><h1 style="font-size:32px">${esc(c.name)}</h1>
+    <div class="tags">
+      <a class="tag" href="tel:${esc(c.phone)}">${esc(c.phone)}</a>
+      ${isVip(c) ? '<span class="tag gold">Cliente Dourada · prioridade</span>' : `<span class="tag">${falta(toVip, 'visita', 'visitas')} para Dourada</span>`}
+    </div></div></div>
+
+  <div class="card feature" style="margin-top:22px">
+    <div class="row between"><span class="caps champ">Cartão</span><span class="small mut">${Math.min(c.stamps, s.need)}/${s.need} carimbos</span></div>
+    ${stampsHtml(c, true)}
+    ${c.stamps >= s.need ? `<button class="btn primary block" data-act="reward" data-id="${c.id}">${ICON.gift}Oferecer hidratação</button>` : `<p class="center serif mut" style="font-style:italic;font-size:17px">${missingTxt(c).replace('tens', 'tem')}</p>`}
+    <div class="grid2" style="margin-top:12px">
+      <button class="btn primary" data-act="close" data-id="${c.id}">${ICON.stamp}Carimbo</button>
+      <button class="btn wa" data-act="sendCard" data-id="${c.id}">Enviar cartão</button>
+    </div>
+    <div class="grid2" style="margin-top:8px">
+      <button class="btn" data-act="appt" data-id="${c.id}">${st.appt ? 'Ver marcação' : 'Marcar visita'}</button>
+      <button class="btn" data-act="review" data-id="${c.id}">Pedir avaliação</button>
+    </div>
+  </div>
+
+  ${st.appt ? `<div class="card" style="margin-top:10px"><span class="caps champ">Próxima marcação</span>
+    <p class="serif" style="margin-top:8px;font-size:22px">${fmtLong(c.next.date)}${c.next.time ? ` · ${esc(c.next.time)}` : ''}</p>
+    <p class="small mut">${esc(c.next.desc || (CATS[c.next.cat] || CATS.outro).l)}</p></div>` : ''}
+
+  <h2>Resumo</h2>
+  <div class="card"><dl class="kv">
+    <dt>Visitas</dt><dd>${p.length} · gastou ${eur(total)}</dd>
+    ${!st.isNew ? `<dt>Ritmo</dt><dd>${st.r.real ? `a cada ${weeksTxt(st.r.d)} (ritmo real)` : `${weeksTxt(st.r.d)} (padrão do serviço)`}</dd>
+    <dt>Voltar até</dt><dd>${fmtDY(iso(st.due))} ${st.toDue < 0 ? `<span class="tag red">atrasada</span>` : ''}</dd>` : ''}
+    <dt>Aniversário</dt><dd>${c.bday ? (() => { const [m, d] = c.bday.split('-').map(Number); return `${d} de ${MONTHS[m - 1]}`; })() : '—'}</dd>
+    <dt>Hidratações</dt><dd>${c.rewards || 0} oferecida(s)</dd>
+    <dt>Código</dt><dd><b class="gold">${esc(c.code)}</b> · trouxe ${plural(c.refs || 0, 'amiga', 'amigas')}</dd>
+    ${referrer ? `<dt>Veio por</dt><dd>${esc(referrer.name)}</dd>` : ''}
+  </dl></div>
+
+  <h2>Ficha técnica <span class="tag">Privado</span></h2>
+  <form class="card" id="profile">
+    <label class="f" style="margin-top:0"><span>Tipo de cabelo</span><input class="in" name="hair" value="${esc(pr.hair)}" placeholder="Ex.: ondulado, fino, poroso"></label>
+    <label class="f"><span>Fórmula da cor</span><textarea class="in" name="formula" placeholder="Ex.: 6.0 + 7.1 (1:1) · oxidante 20 vol · 35 min">${esc(pr.formula)}</textarea></label>
+    <label class="f"><span>Alergias / sensibilidades</span><input class="in" name="allergy" value="${esc(pr.allergy)}" placeholder="Ex.: PPD, couro cabeludo sensível"></label>
+    <label class="f"><span>Preferências</span><textarea class="in" name="prefs" placeholder="Ex.: gosta de café sem açúcar, prefere sábados de manhã">${esc(pr.prefs)}</textarea></label>
+    <button class="btn outline block" style="margin-top:14px">Guardar ficha</button>
+  </form>
+
+  <h2>Histórico</h2>
+  <div class="card">${c.visits.length ? `<ul class="list-plain">${c.visits.slice().reverse().map(v => `
+    <li><div class="grow"><div>${svcLabel(v)}${v.stamp ? ' <span class="champ">✦</span>' : ''}</div><div class="small mut">${fmtDY(v.date)}${v.note ? ` · ${esc(v.note)}` : ''}${v.bonus ? ' · carimbo de indicação' : ''}</div></div>
+    <div class="row" style="gap:6px"><span>${v.bonus ? '+1 ✦' : v.reward ? 'Oferta' : eur(v.value || 0)}</span><button class="btn ghost sm" style="min-height:30px;padding:2px 8px" data-act="delVisit" data-id="${c.id}|${v.id}" aria-label="Apagar">✕</button></div></li>`).join('')}</ul>`
+    : '<p class="mut small">Ainda sem visitas.</p>'}</div>
+
+  <h2>Dados e RGPD</h2>
+  <div class="card">
+    <p class="small">Consentimento para guardar dados: <b>${c.consent?.data ? 'sim' : 'não'}</b>${c.consent?.date ? ` · ${fmtDY(c.consent.date)}` : ''}${c.consent?.how ? ` · ${esc(c.consent.how)}` : ''}</p>
+    <label class="check"><input type="checkbox" id="msgsok" ${canMsg(c) ? 'checked' : ''}> Aceita receber mensagens por WhatsApp (lembretes e ofertas)</label>
+    <div class="actions">
+      <button class="btn sm" data-act="edit" data-id="${c.id}">Editar dados</button>
+      <button class="btn sm" data-act="exportOne" data-id="${c.id}">Exportar dados</button>
+      <button class="btn danger sm" data-act="delClient" data-id="${c.id}">Apagar cliente</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- NÚMEROS ---------- */
+function viewNumbers() {
+  const s = S(), t = today(), ym = iso(t).slice(0, 7);
+  const allPaid = DB.clients.flatMap(c => paid(c).map(v => ({ ...v, c })));
+  const month = allPaid.filter(v => v.date.startsWith(ym));
+  const rev = month.reduce((a, v) => a + (v.value || 0), 0);
+  const day = t.getDate(), dim = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+  const proj = day > 0 ? rev / day * dim : 0;
+  const pct = Math.min(100, rev / s.goal * 100);
+  const withVisits = DB.clients.filter(c => paid(c).length);
+  const active = withVisits.filter(c => status(c).since <= 90).length;
+  const returning = withVisits.filter(c => paid(c).length >= 2).length;
+  // taxa de retorno: das clientes cuja 1.ª visita foi há mais de 60 dias, quantas voltaram
+  const eligible = withVisits.filter(c => daysBetween(parseD(paid(c)[0].date), t) > 60);
+  const rr = eligible.length ? Math.round(eligible.filter(c => paid(c).length >= 2).length / eligible.length * 100) : (withVisits.length ? Math.round(returning / withVisits.length * 100) : 0);
+  const avg = allPaid.length ? allPaid.reduce((a, v) => a + (v.value || 0), 0) / allPaid.length : 0;
+  const newM = DB.clients.filter(c => paid(c)[0]?.date.startsWith(ym)).length;
+  const missingRev = Math.max(0, s.goal - rev);
+  const months = Array.from({ length: 6 }, (_, i) => { const d = new Date(t.getFullYear(), t.getMonth() - 5 + i, 1); return iso(d).slice(0, 7); });
+  const mrev = months.map(m => allPaid.filter(v => v.date.startsWith(m)).reduce((a, v) => a + (v.value || 0), 0));
+  const mx = Math.max(s.goal, ...mrev, 1);
+  const rewardsM = DB.clients.reduce((a, c) => a + c.visits.filter(v => v.reward && v.date.startsWith(ym)).length, 0);
+
+  return `<h1>Números</h1><p class="lead">${MONTHS[t.getMonth()][0].toUpperCase() + MONTHS[t.getMonth()].slice(1)} ${t.getFullYear()}</p>
+  <div class="card feature" style="margin-top:22px">
+    <div class="row between"><span class="caps champ">Meta do mês</span><span class="small mut">${eur(s.goal)}</span></div>
+    <div class="serif" style="font-size:52px;line-height:1.05;margin-top:10px;color:var(--ivory)">${eur(rev)}</div>
+    <div class="bar"><i style="width:${pct}%;--p:${pct}%"></i></div>
+    <p class="small mut" style="margin-top:8px">${Math.round(pct)}% da meta${missingRev > 0 ? ` · faltam ${eur(missingRev)}${avg ? ` (≈ ${Math.ceil(missingRev / avg)} visitas)` : ''}` : ' · meta atingida!'}</p>
+    <p class="small" style="margin-top:4px">Ao ritmo atual fechas o mês em <b class="champ" style="font-weight:500">${eur(Math.round(proj))}</b>.</p>
+  </div>
+  <div class="kpis" style="margin-top:22px">
+    <div class="kpi"><div class="l">Clientes ativas</div><div class="v">${active}</div><div class="h">vieram nos últimos 3 meses</div></div>
+    <div class="kpi"><div class="l">Taxa de retorno</div><div class="v">${rr}%</div><div class="h">voltaram depois da 1.ª visita</div></div>
+    <div class="kpi"><div class="l">Visitas este mês</div><div class="v">${month.length}</div><div class="h">${newM} cliente(s) nova(s)</div></div>
+    <div class="kpi"><div class="l">Valor médio</div><div class="v">${eur(Math.round(avg))}</div><div class="h">por visita</div></div>
+    <div class="kpi"><div class="l">Clientes douradas</div><div class="v">${DB.clients.filter(isVip).length}</div><div class="h">${s.vipAt}+ visitas</div></div>
+    <div class="kpi"><div class="l">Hidratações</div><div class="v">${rewardsM}</div><div class="h">oferecidas este mês</div></div>
+  </div>
+  <h2>Últimos 6 meses</h2>
+  <div class="card"><div class="chart">${months.map((m, i) => `<div class="c${i === 5 ? ' cur' : ''}"><b>${mrev[i] ? Math.round(mrev[i]) + '€' : ''}</b><i style="height:${Math.max(2, mrev[i] / mx * 100)}%"></i><span>${MONTHS_S[Number(m.slice(5)) - 1]}</span></div>`).join('')}</div>
+  <p class="tiny mut" style="margin-top:10px">A faturação conta os valores registados com "+ Carimbo".</p></div>`;
+}
+
+/* ---------- MAIS ---------- */
+function viewMore() {
+  const s = S();
+  const open = DB.vouchers.filter(v => !v.used);
+  return `<h1>Mais</h1>
+  <h2>Ações</h2>
+  <div class="card"><div class="stack">
+    <button class="btn block" data-act="vaga">${ICON.clock}Vaga de última hora</button>
+    <button class="btn block" data-act="newVoucher">${ICON.gift}Criar vale-oferta</button>
+  </div></div>
+
+  <h2>Vales-oferta <span class="count">${open.length}</span></h2>
+  ${DB.vouchers.length ? DB.vouchers.slice().reverse().map(v => `<div class="card">
+    <div class="row between"><b>${esc(v.what)}</b><span class="tag ${v.used ? '' : 'gold'}">${v.used ? 'Usado' : 'Por usar'}</span></div>
+    <p class="small mut" style="margin-top:4px">Código ${esc(v.code)} · de ${esc(v.from)} para ${esc(v.to)} · válido até ${fmtDY(v.until)}</p>
+    <div class="actions"><button class="btn wa sm" data-act="sendVoucher" data-id="${v.code}">Enviar</button>
+    <button class="btn sm" data-act="toggleVoucher" data-id="${v.code}">${v.used ? 'Marcar por usar' : 'Marcar como usado'}</button></div></div>`).join('')
+    : '<div class="empty">Ainda não há vales. Ótima prenda de Natal e Dia da Mãe.</div>'}
+
+  <h2>Definições</h2>
+  <form class="card" id="settings">
+    <label class="f" style="margin-top:0"><span>Nome do salão</span><input class="in" name="salon" value="${esc(s.salon)}"></label>
+    <label class="f"><span>O teu nome (assinatura das mensagens)</span><input class="in" name="owner" value="${esc(s.owner)}"></label>
+    <label class="f"><span>Telemóvel do salão (WhatsApp)</span><input class="in" name="phone" inputmode="tel" value="${esc(s.phone)}"></label>
+    <label class="f"><span>Instagram</span><input class="in" name="instagram" value="${esc(s.instagram)}" placeholder="@michellyhair"></label>
+    <label class="f"><span>Link de avaliação no Google</span><input class="in" name="review" value="${esc(s.review)}" placeholder="https://g.page/r/..../review"></label>
+    <p class="tiny mut" style="margin-top:6px">No Perfil da Empresa no Google: "Pedir avaliações" → copiar o link.</p>
+    <label class="f"><span>Endereço da app (para os links dos cartões)</span><input class="in" name="baseUrl" value="${esc(s.baseUrl)}" placeholder="${esc(baseUrl())}"></label>
+    <div class="grid2">
+      <label class="f"><span>Meta mensal (€)</span><input class="in" name="goal" type="number" inputmode="numeric" value="${s.goal}"></label>
+      <label class="f"><span>Mínimo p/ carimbo (€)</span><input class="in" name="minValue" type="number" inputmode="numeric" value="${s.minValue}"></label>
+    </div>
+    <label class="f"><span>Mimo de aniversário</span><input class="in" name="bdayGift" value="${esc(s.bdayGift)}"></label>
+    <label class="f"><span>Oferta para clientes perdidas</span><input class="in" name="lostOffer" value="${esc(s.lostOffer)}"></label>
+    <button class="btn primary block" style="margin-top:24px">Guardar definições</button>
+  </form>
+
+  <h2>Segurança e cópias</h2>
+  <div class="card"><div class="stack">
+    <p class="small mut">Os dados estão guardados só neste telemóvel. ${DB.lastBackup ? `Última cópia: ${fmtDY(DB.lastBackup)}.` : 'Ainda não fizeste nenhuma cópia.'} Guarda o ficheiro no Google Drive, iCloud ou envia-o para ti por email.</p>
+    <button class="btn block" data-act="backup">Fazer cópia de segurança</button>
+    <label class="btn block" style="cursor:pointer">Restaurar cópia<input type="file" id="restore" accept="application/json,.json" hidden></label>
+    <button class="btn block" data-act="changePin">Mudar PIN</button>
+    <button class="btn danger block" data-act="wipe">Apagar todos os dados deste telemóvel</button>
+  </div></div>
+  <p class="tiny mut center" style="margin:24px 0 8px">${esc(s.salon)} · fidelização · os dados nunca saem deste telemóvel, exceto as mensagens que envias.</p>`;
+}
+
+/* ---------- folha (bottom sheet) ---------- */
+function openSheet(html, onMount) {
+  closeSheet(true);
+  const bd = document.createElement('div'); bd.className = 'backdrop';
+  const sh = document.createElement('div'); sh.className = 'sheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true');
+  sh.innerHTML = `<div class="grab"></div>${html}`;
+  document.body.append(bd, sh);
+  requestAnimationFrame(() => { bd.classList.add('show'); sh.classList.add('show'); });
+  bd.onclick = () => closeSheet();
+  $$('[data-close]', sh).forEach(b => b.onclick = () => closeSheet());
+  bindView(sh);
+  onMount && onMount(sh);
+  return sh;
+}
+function closeSheet(instant) {
+  $$('.backdrop,.sheet').forEach(el => {
+    if (instant) return el.remove();
+    el.classList.remove('show'); setTimeout(() => el.remove(), 260);
+  });
+}
+const catChips = (name, sel) => `<div class="chips" data-chips="${name}">${Object.entries(CATS).map(([k, v]) => `<button type="button" class="chip${k === sel ? ' on' : ''}" data-v="${k}">${v.l}</button>`).join('')}</div><input type="hidden" name="${name}" value="${sel}">`;
+function bindChips(sh) {
+  $$('[data-chips]', sh).forEach(g => {
+    const input = g.nextElementSibling;
+    $$('.chip', g).forEach(ch => ch.onclick = () => { $$('.chip', g).forEach(x => x.classList.remove('on')); ch.classList.add('on'); input.value = ch.dataset.v; input.dispatchEvent(new Event('change')); });
+  });
+}
+
+/* ---------- formulários ---------- */
+function clientForm(c) {
+  const [bm, bd] = c?.bday ? c.bday.split('-').map(Number) : [0, 0];
+  return `
+    <label class="f"><span>Nome</span><input class="in" name="name" required value="${esc(c?.name)}" autocomplete="off"></label>
+    <label class="f"><span>Telemóvel</span><input class="in" name="phone" required inputmode="tel" value="${esc(c?.phone)}" placeholder="912 345 678" autocomplete="off"></label>
+    <label class="f"><span>Aniversário</span><div class="grid2">
+      <select class="in" name="bd"><option value="">Dia</option>${Array.from({ length: 31 }, (_, i) => `<option${i + 1 === bd ? ' selected' : ''}>${i + 1}</option>`).join('')}</select>
+      <select class="in" name="bm"><option value="">Mês</option>${MONTHS.map((m, i) => `<option value="${i + 1}"${i + 1 === bm ? ' selected' : ''}>${m}</option>`).join('')}</select>
+    </div></label>`;
+}
+
+/* ---------- ações ---------- */
+const ACT = {
+  open: id => { UI.client = id; render(); scrollTo(0, 0); },
+  back: () => { UI.client = null; render(); },
+
+  newClient() {
+    openSheet(`<p class="title">Nova cliente</p>
+      <form id="nc">${clientForm()}
+        <label class="f"><span>Código de indicação (se veio por uma amiga)</span><input class="in" name="ref" placeholder="Ex.: ANA-7KP" autocapitalize="characters" autocomplete="off"></label>
+        <div class="note"><b>RGPD</b> — antes de guardar, pede autorização à cliente. Podes ler-lhe o texto ou enviá-lo por WhatsApp e esperar pelo "SIM".
+          <button type="button" class="btn wa sm block" style="margin-top:10px" id="askConsent">Pedir consentimento por WhatsApp</button></div>
+        <label class="check"><input type="checkbox" name="cdata" required> A cliente autorizou guardar o nome, telemóvel, aniversário e histórico de serviços.</label>
+        <label class="check"><input type="checkbox" name="cmsgs" checked> A cliente aceita receber lembretes e ofertas por WhatsApp.</label>
+        <div class="foot"><button class="btn primary block">Guardar cliente</button><button type="button" class="btn ghost block" data-close>Cancelar</button></div>
+      </form>`, sh => {
+      $('#askConsent', sh).onclick = () => {
+        const f = $('#nc', sh); const phone = f.phone.value.trim();
+        if (!phone) return toast('Escreve primeiro o telemóvel.');
+        openWa(phone, MSG.consent(f.name.value.trim().split(/\s+/)[0]));
+      };
+      $('#nc', sh).onsubmit = e => {
+        e.preventDefault();
+        const f = Object.fromEntries(new FormData(e.target));
+        const phone = f.phone.trim();
+        if (DB.clients.some(c => phoneIntl(c.phone) === phoneIntl(phone))) return toast('Já existe uma cliente com este telemóvel.');
+        const c = {
+          id: uid(), name: f.name.trim(), phone, bday: f.bd && f.bm ? `${pad(f.bm)}-${pad(f.bd)}` : '',
+          code: genCode(f.name), stamps: 0, rewards: 0, refs: 0, visits: [], profile: {},
+          consent: { data: true, msgs: !!f.cmsgs, date: iso(today()), how: 'registado no salão' },
+          created: iso(today()),
+        };
+        let ref = null; const rc = (f.ref || '').trim().toUpperCase();
+        if (rc) {
+          ref = DB.clients.find(x => x.code === rc);
+          if (!ref) return toast('Código de indicação não encontrado.');
+          c.refBy = ref.code; c.stamps = 1;
+          c.visits.push({ id: uid(), date: iso(today()), t: Date.now(), cat: 'outro', desc: `Oferta de boas-vindas (indicação de ${first(ref)})`, value: 0, bonus: true, reward: true });
+          ref.stamps += 1; ref.refs = (ref.refs || 0) + 1;
+          ref.visits.push({ id: uid(), date: iso(today()), t: Date.now(), cat: 'outro', desc: `Indicou ${first(c)}`, value: 0, bonus: true, reward: true });
+        }
+        DB.clients.push(c); save(); render();
+        openSheet(`<p class="title">${esc(first(c))} foi adicionada</p>
+          <p class="mut">Código de indicação dela: <b class="gold">${esc(c.code)}</b>${ref ? `<br>Veio pela ${esc(first(ref))}: as duas ganharam 1 carimbo.` : ''}</p>
+          <div class="foot">
+            <button class="btn primary block" data-act="close" data-id="${c.id}">+ Carimbo desta visita</button>
+            ${canMsg(c) ? `<button class="btn wa block" data-act="sendCard" data-id="${c.id}">Enviar cartão por WhatsApp</button>` : ''}
+            ${ref && canMsg(ref) ? `<button class="btn wa block" data-act="thankRef" data-id="${ref.id}|${c.id}">Agradecer à ${esc(first(ref))}</button>` : ''}
+            <button class="btn ghost block" data-close>Fechar</button></div>`);
+      };
+    });
+  },
+
+  edit(id) {
+    const c = byId(id);
+    openSheet(`<p class="title">Editar dados</p><form id="ec">${clientForm(c)}
+      <div class="foot"><button class="btn primary block">Guardar</button><button type="button" class="btn ghost block" data-close>Cancelar</button></div></form>`, sh => {
+      $('#ec', sh).onsubmit = e => {
+        e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+        Object.assign(c, { name: f.name.trim(), phone: f.phone.trim(), bday: f.bd && f.bm ? `${pad(f.bm)}-${pad(f.bd)}` : '' });
+        save(); closeSheet(); render(); toast('Dados atualizados.');
+      };
+    });
+  },
+
+  pickClose() {
+    if (!DB.clients.length) return ACT.newClient();
+    const renderList = q => {
+      const n = q.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+      return DB.clients.filter(c => !n || c.name.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').includes(n) || c.phone.replace(/\D/g, '').includes(n))
+        .sort((a, b) => (hasFuture(b) && b.next.date === iso(today())) - (hasFuture(a) && a.next.date === iso(today())) || a.name.localeCompare(b.name, 'pt'))
+        .slice(0, 30).map(c => `<button class="card item" style="width:100%;text-align:left;cursor:pointer" data-act="close" data-id="${c.id}">${avatar(c)}<div class="grow"><div class="who">${esc(c.name)}</div><div class="sub">${esc(c.phone)}</div></div>${stampsHtml(c)}</button>`).join('')
+        || '<div class="empty">Nenhuma cliente com esse nome.</div>';
+    };
+    openSheet(`<p class="title">Quem está a pagar?</p>
+      <div class="search"><input class="in" id="pq" placeholder="Procurar cliente" autocomplete="off"></div>
+      <div id="pl" style="margin-top:12px">${renderList('')}</div>
+      <div class="foot"><button class="btn outline block" data-act="newClient">+ É uma cliente nova</button></div>`, sh => {
+      const pq = $('#pq', sh);
+      pq.oninput = () => { $('#pl', sh).innerHTML = renderList(pq.value); bindView($('#pl', sh)); };
+    });
+  },
+
+  close(id) {
+    const c = byId(id), s = S();
+    const lastCat = (c.next && c.next.cat) || lastPaid(c)?.cat || 'coloracao';
+    openSheet(`<p class="title">Fechar conta · ${esc(first(c))}</p>
+      <form id="cf">
+        <label class="f" style="margin-top:0"><span>Serviço</span>${catChips('cat', lastCat)}</label>
+        <label class="f"><span>Descrição (opcional)</span><input class="in" name="desc" placeholder="Ex.: Raiz + corte" value="${esc(c.next?.desc || '')}"></label>
+        <div class="grid2">
+          <label class="f"><span>Valor (€)</span><input class="in" name="value" type="number" step="0.5" min="0" inputmode="decimal" required placeholder="0"></label>
+          <label class="f"><span>Data</span><input class="in" name="date" type="date" value="${iso(today())}" max="${iso(today())}" required></label>
+        </div>
+        <label class="f"><span>Nota técnica (opcional)</span><input class="in" name="note" placeholder="Ex.: 7.1 + 20 vol, 35 min"></label>
+        <p class="small mut" id="stampHint" style="margin-top:12px">Visitas de ${eur(s.minValue)} ou mais ganham 1 carimbo.</p>
+        <div class="foot"><button class="btn primary block">Registar visita</button><button type="button" class="btn ghost block" data-close>Cancelar</button></div>
+      </form>`, sh => {
+      bindChips(sh);
+      const f = $('#cf', sh), hint = $('#stampHint', sh);
+      f.value.oninput = () => {
+        const v = parseFloat(f.value.value) || 0;
+        hint.innerHTML = v >= s.minValue ? `<span class="champ">✦ Esta visita ganha 1 carimbo (${Math.min(c.stamps + 1, s.need)}/${s.need}).</span>` : `Abaixo de ${eur(s.minValue)}: regista a visita, mas sem carimbo.`;
+      };
+      setTimeout(() => f.value.focus(), 300);
+      f.onsubmit = e => {
+        e.preventDefault();
+        const d = Object.fromEntries(new FormData(f));
+        const value = parseFloat(d.value) || 0;
+        const wasVip = isVip(c);
+        const stamp = value >= s.minValue;
+        c.visits.push({ id: uid(), date: d.date, t: Date.now(), cat: d.cat, desc: d.desc.trim(), note: d.note.trim(), value, stamp });
+        sortVisits(c);
+        if (stamp) c.stamps += 1;
+        if (c.next && c.next.date <= iso(today())) c.next = null;
+        c.snooze = null; c.contacted = null;
+        save(); render();
+        ACT.afterVisit(c.id, { stamp, newVip: !wasVip && isVip(c) });
+      };
+    });
+  },
+
+  afterVisit(id, info) {
+    const c = byId(id), s = S(), full = c.stamps >= s.need;
+    openSheet(`<p class="title center">${info.stamp ? 'Carimbo <em>adicionado</em>' : 'Visita <em>registada</em>'}</p>
+      ${stampsHtml(c, true)}
+      <p class="center mut">${full ? `<b class="champ" style="font-weight:500">Cartão completo.</b> ${esc(first(c))} ganhou uma hidratação grátis.` : `${esc(first(c))} tem ${Math.min(c.stamps, s.need)}/${s.need}. ${missingTxt(c).replace('para', 'até à')}`}</p>
+      ${info.newVip ? `<div class="note center"><b>${esc(first(c))} passou a Cliente Dourada.</b><br>Tem prioridade na agenda a partir de hoje.</div>` : ''}
+      <div class="foot">
+        ${full ? `<button class="btn primary block" data-act="reward" data-id="${c.id}">${ICON.gift}Oferecer hidratação</button>` : ''}
+        ${canMsg(c) ? `<button class="btn ${full ? 'wa' : 'gold'} block" data-act="sendCard" data-id="${c.id}">Enviar cartão por WhatsApp</button>` : '<p class="small mut center">Esta cliente não quer receber mensagens.</p>'}
+        ${info.newVip && canMsg(c) ? `<button class="btn wa block" data-act="sendVip" data-id="${c.id}">Avisar que é Dourada</button>` : ''}
+        ${canMsg(c) ? `<button class="btn outline block" data-act="review" data-id="${c.id}">${ICON.star}Pedir avaliação no Google</button>` : ''}
+        <button class="btn block" data-act="appt" data-id="${c.id}">Marcar a próxima visita</button>
+        <button class="btn ghost block" data-close>Fechar</button>
+      </div>`);
+  },
+
+  reward(id) {
+    const c = byId(id), s = S();
+    if (c.stamps < s.need) return;
+    if (!confirm(`Oferecer a hidratação grátis à ${first(c)}? O cartão recomeça.`)) return;
+    c.stamps -= s.need; c.rewards = (c.rewards || 0) + 1;
+    c.visits.push({ id: uid(), date: iso(today()), t: Date.now(), cat: 'tratamento', desc: 'Hidratação (oferta do cartão)', value: 0, reward: true });
+    save(); render();
+    openSheet(`<p class="title center">Hidratação <em>oferecida</em></p>
+      <p class="center mut">O cartão da ${esc(first(c))} recomeçou${c.stamps ? ` (já tem ${c.stamps} carimbo)` : ''}.</p>
+      ${stampsHtml(c, true)}
+      <div class="note"><b>Este é o melhor momento para pedir uma avaliação no Google:</b> ela acabou de receber um mimo e está contente.</div>
+      <div class="foot">
+        ${canMsg(c) ? `<button class="btn primary block" data-act="review" data-id="${c.id}">${ICON.star}Pedir avaliação no Google</button>
+        <button class="btn wa block" data-act="sendCard" data-id="${c.id}">Enviar o cartão novo</button>` : ''}
+        <button class="btn ghost block" data-close>Fechar</button></div>`);
+  },
+
+  sendCard(id) { const c = byId(id); openWa(c.phone, MSG.card(c)); },
+  sendVip(id) { const c = byId(id); openWa(c.phone, MSG.vip(c)); },
+  thankRef(ids) { const [r, f] = ids.split('|').map(byId); openWa(r.phone, MSG.thanksRef(r, f)); },
+  review(id) {
+    const c = byId(id);
+    if (!S().review) { toast('Primeiro põe o link do Google em Mais → Definições.'); return; }
+    openWa(c.phone, MSG.review(c)); c.reviewAsked = iso(today()); save();
+  },
+  recall(id) {
+    const c = byId(id); const st = status(c);
+    openWa(c.phone, MSG.recall(c, st)); c.contacted = iso(today()); save();
+    setTimeout(() => { render(); toast(`Mensagem aberta para a ${first(c)}. Quando ela responder, toca em "Marcar visita".`); }, 400);
+  },
+  snooze(id) { const c = byId(id); c.snooze = iso(addDays(today(), 7)); save(); render(); toast('Volta a aparecer daqui a uma semana.'); },
+  remind(id) { const c = byId(id); openWa(c.phone, MSG.remind(c)); c.next.reminded = true; save(); setTimeout(render, 400); },
+  bday(id) { const c = byId(id); openWa(c.phone, MSG.bday(c)); c.bdaySent = today().getFullYear(); save(); setTimeout(render, 400); },
+  lost(id) { const c = byId(id); openWa(c.phone, MSG.lost(c, status(c))); c.contacted = iso(today()); save(); setTimeout(render, 400); },
+
+  appt(id) {
+    const c = byId(id), n = c.next || {};
+    const st = status(c);
+    const suggested = n.date || (st.isNew ? iso(addDays(today(), 1)) : iso(st.due < today() ? addDays(today(), 1) : st.due));
+    openSheet(`<p class="title">Marcação · ${esc(first(c))}</p>
+      ${isVip(c) ? '<div class="note"><b>Cliente Dourada</b> — tem prioridade na agenda.</div>' : ''}
+      <form id="af">
+        <div class="grid2">
+          <label class="f"><span>Dia</span><input class="in" type="date" name="date" required value="${suggested}" min="${iso(today())}"></label>
+          <label class="f"><span>Hora</span><input class="in" type="time" name="time" value="${esc(n.time || '')}" step="900"></label>
+        </div>
+        <label class="f"><span>Serviço</span>${catChips('cat', n.cat || lastPaid(c)?.cat || 'coloracao')}</label>
+        <label class="f"><span>Descrição (opcional)</span><input class="in" name="desc" value="${esc(n.desc || '')}" placeholder="Ex.: Raiz + madeixas"></label>
+        <div class="foot">
+          <button class="btn primary block">Guardar marcação</button>
+          ${n.date ? '<button type="button" class="btn danger block" id="delAppt">Desmarcar</button>' : ''}
+          <button type="button" class="btn ghost block" data-close>Cancelar</button></div>
+      </form>`, sh => {
+      bindChips(sh);
+      const del = $('#delAppt', sh);
+      if (del) del.onclick = () => { c.next = null; save(); closeSheet(); render(); toast('Marcação removida.'); };
+      $('#af', sh).onsubmit = e => {
+        e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
+        c.next = { date: d.date, time: d.time, cat: d.cat, desc: d.desc.trim(), reminded: false };
+        c.snooze = null; save(); render();
+        openSheet(`<p class="title">Marcação <em>guardada</em></p><p class="mut">${fmtLong(c.next.date)}${c.next.time ? ` às ${esc(c.next.time)}` : ''}. Na véspera aparece em <b>Hoje</b> para enviares o lembrete.</p>
+          <div class="foot">${canMsg(c) ? `<button class="btn wa block" data-act="confirmAppt" data-id="${c.id}">Enviar confirmação por WhatsApp</button>` : ''}
+          <button class="btn ghost block" data-close>Fechar</button></div>`);
+      };
+    });
+  },
+  confirmAppt(id) { const c = byId(id); openWa(c.phone, MSG.confirm(c)); },
+
+  vaga() {
+    const cands = () => DB.clients.map(c => [c, status(c)]).filter(([c, st]) => !st.isNew && !st.appt && canMsg(c) && st.toDue <= 21 && st.toDue >= -45)
+      .sort((a, b) => isVip(b[0]) - isVip(a[0]) || Math.abs(a[1].toDue) - Math.abs(b[1].toDue));
+    const list = cands();
+    openSheet(`<p class="title">Vaga de última hora</p>
+      <p class="mut small">Envia às clientes que estão perto da data de manutenção. As Douradas aparecem primeiro.</p>
+      <label class="f"><span>Quando é a vaga?</span><input class="in" id="slot" placeholder="amanhã às 15h" autocomplete="off"></label>
+      <div style="margin-top:14px" id="vlist">${list.length ? list.map(([c, st]) => `<div class="card item">${avatar(c)}<div class="grow"><div class="who">${esc(c.name)} ${isVip(c) ? '<span class="tag gold">Dourada</span>' : ''}</div>
+        <div class="sub">${svcLabel(st.lv)} · ${st.toDue < 0 ? `${plural(-st.toDue, 'dia', 'dias')} depois da data` : st.toDue === 0 ? 'é hoje a data' : falta(st.toDue, 'dia', 'dias').toLowerCase()}</div></div>
+        <button class="btn wa sm" data-vaga="${c.id}">Enviar</button></div>`).join('')
+        : '<div class="empty">Não há clientes perto da data de manutenção neste momento.</div>'}</div>
+      <div class="foot"><button class="btn ghost block" data-close>Fechar</button></div>`, sh => {
+      const slot = $('#slot', sh); setTimeout(() => slot.focus(), 300);
+      $$('[data-vaga]', sh).forEach(b => b.onclick = () => {
+        if (!slot.value.trim()) { slot.focus(); return toast('Escreve primeiro quando é a vaga.'); }
+        const c = byId(b.dataset.vaga);
+        openWa(c.phone, MSG.vaga(c, slot.value.trim(), status(c)));
+        c.contacted = iso(today()); save();
+        b.textContent = 'Enviada'; b.classList.remove('wa'); b.disabled = true;
+      });
+    });
+  },
+
+  newVoucher() {
+    const until = iso(addDays(today(), 182));
+    openSheet(`<p class="title">Vale-oferta</p>
+      <p class="small mut">Recebe o pagamento (MB WAY ou numerário) e cria aqui o vale. Depois envia o link a quem comprou, para ela o oferecer.</p>
+      <form id="vf">
+        <label class="f"><span>Oferta</span><input class="in" name="what" required placeholder="Ex.: €40 em serviços · ou · Hidratação + brushing"></label>
+        <div class="grid2">
+          <label class="f"><span>De (quem compra)</span><input class="in" name="from" required></label>
+          <label class="f"><span>Para</span><input class="in" name="to" required></label>
+        </div>
+        <label class="f"><span>Telemóvel de quem compra</span><input class="in" name="phone" inputmode="tel" placeholder="Para lhe enviar o vale"></label>
+        <label class="f"><span>Mensagem (opcional)</span><textarea class="in" name="msg" placeholder="Feliz aniversário! Mereces este mimo."></textarea></label>
+        <label class="f"><span>Válido até</span><input class="in" type="date" name="until" value="${until}" required></label>
+        <div class="foot"><button class="btn primary block">Criar vale</button><button type="button" class="btn ghost block" data-close>Cancelar</button></div>
+      </form>`, sh => {
+      $('#vf', sh).onsubmit = e => {
+        e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
+        let code; do { code = 'MH-' + Math.random().toString(36).slice(2, 7).toUpperCase(); } while (DB.vouchers.some(v => v.code === code));
+        const v = { code, what: d.what.trim(), from: d.from.trim(), to: d.to.trim(), phone: d.phone.trim(), msg: d.msg.trim(), until: d.until, date: iso(today()), used: false };
+        DB.vouchers.push(v); save(); render(); ACT.sendVoucher(code);
+      };
+    });
+  },
+  sendVoucher(code) {
+    const v = DB.vouchers.find(x => x.code === code);
+    const link = voucherLink({ c: v.code, w: v.what, f: v.from, to: v.to, m: v.msg, u: v.until });
+    const text = `Olá ${v.from.split(/\s+/)[0]}! 💛 Aqui está o vale-oferta para a ${v.to}: ${v.what}.\nBasta reencaminhares esta mensagem para ela:\n\n🎁 ${link}${sig()}`;
+    openSheet(`<p class="title">Vale ${esc(v.code)}</p><p class="mut">${esc(v.what)} · para ${esc(v.to)}</p>
+      <div class="foot">
+        ${v.phone ? `<button class="btn wa block" id="vwa">Enviar a ${esc(v.from)} por WhatsApp</button>` : ''}
+        <button class="btn block" id="vshare">Partilhar / copiar link</button>
+        <a class="btn outline block" href="${esc(link)}" target="_blank" rel="noopener">Ver o vale</a>
+        <button class="btn ghost block" data-close>Fechar</button></div>`, sh => {
+      const w = $('#vwa', sh); if (w) w.onclick = () => openWa(v.phone, text);
+      $('#vshare', sh).onclick = async () => {
+        if (navigator.share) { try { await navigator.share({ title: 'Vale-oferta ' + S().salon, text: `🎁 Vale-oferta para ${v.to}: ${v.what}`, url: link }); } catch (e) { /* cancelado */ } }
+        else { await navigator.clipboard?.writeText(link); toast('Link copiado.'); }
+      };
+    });
+  },
+  toggleVoucher(code) { const v = DB.vouchers.find(x => x.code === code); v.used = !v.used; save(); render(); },
+
+  delVisit(ids) {
+    const [cid, vid] = ids.split('|'); const c = byId(cid); const v = c.visits.find(x => x.id === vid);
+    if (!confirm('Apagar este registo do histórico?')) return;
+    c.visits = c.visits.filter(x => x.id !== vid);
+    if (v.stamp || v.bonus) c.stamps = Math.max(0, c.stamps - 1);
+    else if (v.reward) { c.stamps += S().need; c.rewards = Math.max(0, (c.rewards || 0) - 1); }
+    save(); render();
+  },
+  delClient(id) {
+    const c = byId(id);
+    if (!confirm(`Apagar definitivamente a ${c.name} e todo o histórico dela? Isto não se pode desfazer.`)) return;
+    DB.clients = DB.clients.filter(x => x.id !== id); save(); UI.client = null; render(); toast('Cliente apagada.');
+  },
+  exportOne(id) {
+    const c = byId(id);
+    download(`dados-${c.name.replace(/\s+/g, '-').toLowerCase()}.json`, { salao: S().salon, exportado: iso(today()), cliente: c });
+  },
+  backup() {
+    download(`michelly-hair-copia-${iso(today())}.json`, { app: 'mh-fidelizacao', v: 1, data: { ...DB, settings: { ...DB.settings } } });
+    DB.lastBackup = iso(today()); save(); render();
+  },
+  changePin() {
+    openSheet(`<p class="title">Mudar PIN</p><form id="pf">
+      <label class="f"><span>PIN atual</span><input class="in" name="old" type="password" inputmode="numeric" required></label>
+      <label class="f"><span>Novo PIN (4 a 6 números)</span><input class="in" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" required></label>
+      <div class="foot"><button class="btn primary block">Guardar</button><button type="button" class="btn ghost block" data-close>Cancelar</button></div></form>`, sh => {
+      $('#pf', sh).onsubmit = async e => {
+        e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+        if (await hashPin(f.old) !== S().pinHash) return toast('PIN atual errado.');
+        S().pinHash = await hashPin(f.pin); save(); closeSheet(); toast('PIN alterado.');
+      };
+    });
+  },
+  wipe() {
+    if (!confirm('Apagar TODAS as clientes, vales e definições deste telemóvel? Faz uma cópia de segurança antes. Isto não se pode desfazer.')) return;
+    if (prompt('Escreve APAGAR para confirmar') !== 'APAGAR') return;
+    localStorage.removeItem(LS_KEY); sessionStorage.removeItem(SS_KEY); DB = loadDB(); boot();
+  },
+};
+
+function download(name, obj) {
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* formulários do separador "Mais" e da ficha (submit) */
+document.addEventListener('submit', e => {
+  if (e.target.id === 'settings') {
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+    Object.assign(S(), {
+      salon: f.salon.trim() || 'Michelly Hair', owner: f.owner.trim(), phone: f.phone.trim(), instagram: f.instagram.trim(),
+      review: f.review.trim(), baseUrl: f.baseUrl.trim(), goal: Number(f.goal) || 3000, minValue: Number(f.minValue) || 0,
+      bdayGift: f.bdayGift.trim(), lostOffer: f.lostOffer.trim(),
+    });
+    save(); renderApp(); toast('Definições guardadas.');
+  }
+  if (e.target.id === 'profile') {
+    e.preventDefault(); const c = byId(UI.client); c.profile = Object.fromEntries(new FormData(e.target)); save(); toast('Ficha guardada.');
+  }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'msgsok') {
+    const c = byId(UI.client); c.consent = c.consent || {}; c.consent.msgs = e.target.checked; c.consent.msgsDate = iso(today()); save();
+    toast(e.target.checked ? 'Mensagens autorizadas.' : 'Esta cliente deixa de aparecer nas listas de mensagens.');
+  }
+  if (e.target.id === 'restore') {
+    const file = e.target.files[0]; if (!file) return;
+    file.text().then(t => {
+      const j = JSON.parse(t); const d = j.data || j;
+      if (!d.clients || !d.settings) throw new Error('formato');
+      if (!confirm(`Restaurar a cópia com ${d.clients.length} clientes? Os dados atuais deste telemóvel são substituídos.`)) return;
+      localStorage.setItem(LS_KEY, JSON.stringify(d)); DB = loadDB(); renderApp(); toast('Cópia restaurada.');
+    }).catch(() => toast('Este ficheiro não é uma cópia válida.'));
+  }
+});
+
+boot();

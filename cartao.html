@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0a09">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Michelly Hair">
+<meta property="og:title" content="O teu cartão Michelly Hair">
+<meta property="og:description" content="Carimbos, próxima marcação e ofertas.">
+<meta property="og:image" content="icon-512.png">
+<title>Cartão Michelly Hair</title>
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<style>
+  body{background:#0b0a09}
+  .wrap{max-width:440px;margin:0 auto;padding:30px 22px calc(40px + var(--safe-b))}
+  .masthead{text-align:center;margin-bottom:26px}
+  .masthead img{width:190px;height:auto;margin:0 auto}
+
+  /* o cartão */
+  .lux{position:relative;border-radius:10px;padding:26px 22px 24px;background:#0f0e0c;border:1px solid rgba(201,177,131,.35);overflow:hidden;box-shadow:0 30px 60px -20px rgba(0,0,0,.8)}
+  .lux:before{content:"";position:absolute;inset:6px;border:1px solid rgba(242,237,228,.07);border-radius:6px;pointer-events:none}
+  .lux .wm{position:absolute;right:-48px;top:-30px;width:230px;height:230px;opacity:.06;mix-blend-mode:screen;pointer-events:none}
+  .lux .name{font-family:var(--serif);font-size:38px;line-height:1.02;margin-top:14px;color:var(--ivory);font-weight:400}
+  .lux .stamps.big .stamp{width:54px;height:54px}
+  .lux .msg{text-align:center;font-family:var(--serif);font-size:22px;line-height:1.25;color:var(--ivory)}
+  .lux .msg em{color:var(--champ2)}
+
+  .btns{display:grid;gap:8px;margin-top:22px}
+  .sec{margin-top:8px}
+  .code{font-family:var(--caps);font-size:22px;letter-spacing:.32em;color:var(--ivory);text-align:center;padding:16px 10px 16px 18px;border-top:1px solid var(--line2);border-bottom:1px solid var(--line2);margin-top:16px}
+  .hist li span:last-child{font-family:var(--caps);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
+
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:80;display:flex;align-items:flex-end;justify-content:center}
+  .overlay .sheet{position:static;transform:none;width:100%}
+  .steps{list-style:none;counter-reset:s;margin-top:18px}
+  .steps li{counter-increment:s;display:flex;gap:14px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+  .steps li:before{content:counter(s);font-family:var(--serif);font-style:italic;font-size:22px;color:var(--champ);width:16px}
+
+  /* vale */
+  .ticket{position:relative;border-radius:10px;padding:34px 24px 28px;text-align:center;background:#0f0e0c;border:1px solid rgba(201,177,131,.35)}
+  .ticket:before{content:"";position:absolute;inset:6px;border:1px solid rgba(242,237,228,.07);border-radius:6px;pointer-events:none}
+  .ticket .cut{position:absolute;top:58%;width:22px;height:22px;border-radius:50%;background:#0b0a09;border:1px solid rgba(201,177,131,.35)}
+  .ticket .cut.l{left:-12px}.ticket .cut.r{right:-12px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+'use strict';
+const MONTHS=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const MS=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const WD=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fD=s=>{const d=pd(s);return `${d.getDate()} ${MS[d.getMonth()]} ${d.getFullYear()}`};
+const fL=s=>{const d=pd(s);return `${WD[d.getDay()]}, ${d.getDate()} de ${MONTHS[d.getMonth()]}`};
+const plural=(n,a,b)=>`${n} ${n===1?a:b}`;
+const wa=(ph,t)=>`https://wa.me/${ph||''}?text=${encodeURIComponent(t)}`;
+const app=document.getElementById('app');
+const P=d=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const I={
+  cal:P('<rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M4 9.5h16M8.5 3.5v4M15.5 3.5v4"/>'),
+  ig:P('<rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.8" cy="7.2" r=".6"/>'),
+  home:P('<path d="M12 4v11M7.5 8.5L12 4l4.5 4.5"/><path d="M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/>'),
+  wa:P('<path d="M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 8.4 18.6z"/><path d="M9.3 9.2c.2 2.3 2.4 4.6 4.8 5 .6 0 1.2-.6 1.3-1.1l-1.6-.8-.7.7c-.9-.4-1.8-1.3-2.2-2.2l.7-.7-.8-1.6c-.5.1-1.1.7-1.1 1.2z"/>'),
+  gift:P('<rect x="4" y="9" width="16" height="11" rx="1"/><path d="M3.5 9h17M12 9v11M12 9c-1.5-3.5-5-4-5-1.8C7 9 12 9 12 9zm0 0c1.5-3.5 5-4 5-1.8C17 9 12 9 12 9z"/>'),
+};
+function decode(s){const b=atob(s.replace(/-/g,'+').replace(/_/g,'/'));return JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))))}
+
+// Lê os dados do link (o que vem depois de #). Nada é enviado para servidor nenhum.
+function read(){
+  const h=location.hash.slice(1); const m=h.match(/^([cv])=(.+)$/);
+  if(m){ try{ const d=decode(m[2]); if(m[1]==='c'){ try{localStorage.setItem('mh_card',h)}catch(e){} } return d }catch(e){ return null } }
+  // aberto pelo ecrã inicial sem o link completo: usa o último cartão guardado
+  try{ const last=localStorage.getItem('mh_card'); if(last){ history.replaceState(null,'','#'+last); return decode(last.slice(2)) } }catch(e){}
+  return null;
+}
+const masthead=`<div class="masthead"><img class="logo-img" src="logo.jpg" alt="Michelly Hair" width="190" height="155"></div>`;
+
+function renderCard(d){
+  const first=d.n.trim().split(/\s+/)[0];
+  const on=Math.min(d.st,d.need), full=d.st>=d.need, miss=Math.max(0,d.need-d.st);
+  const vip=d.vis>=d.vipAt, toVip=d.vipAt-d.vis;
+  const sl=d.sl||{}; const owner=sl.o||'Michelly';
+  document.title=`Cartão de ${first} · ${sl.n||'Michelly Hair'}`;
+  const book=wa(sl.ph,`Olá ${owner}! Sou a ${d.n}, queria marcar um horário.`);
+  const shareTxt=`Conheces o ${sl.n}? Usa o meu código ${d.code} na tua primeira visita e ganhas logo o 1.º carimbo no cartão de fidelização (${d.need} visitas = hidratação grátis).${sl.ph?`\nMarcações: https://wa.me/${sl.ph}`:''}`;
+  app.innerHTML=`
+  ${masthead}
+  <div class="lux">
+    <img class="wm" src="mono.jpg" alt="">
+    <span class="caps champ">Cartão de fidelização</span>
+    <div class="name">${esc(d.n)}</div>
+    ${vip?'<p class="caps" style="margin-top:8px;color:var(--champ2);letter-spacing:.2em">Cliente Dourada · prioridade na agenda</p>':''}
+    <div class="stamps big" aria-label="${on} de ${d.need} carimbos">${Array.from({length:d.need},(_,i)=>`<i class="stamp${i<on?' on':''}${i===d.need-1?' last':''}">${i===d.need-1?'✦':i+1}</i>`).join('')}</div>
+    <p class="msg">${full?`A tua hidratação <em>grátis</em><br>está à tua espera`:`${miss===1?'Falta':'Faltam'} <em>${plural(miss,'visita','visitas')}</em><br>para a tua hidratação grátis`}</p>
+    <div class="ornament" style="margin:20px 0 12px"><span class="caps" style="font-size:9px">✦</span></div>
+    <p class="center tiny mut">Cada visita de ${d.min}€ ou mais vale 1 carimbo${!vip&&toVip>0?`<br>Mais ${plural(toVip,'visita','visitas')} e passas a Cliente Dourada`:''}</p>
+  </div>
+
+  ${d.nx?`<h2>Próxima marcação</h2>
+    <p class="serif" style="font-size:26px;line-height:1.15;color:var(--ivory)">${fL(d.nx.d)}${d.nx.h?`<br><em style="color:var(--champ2)">às ${esc(d.nx.h)}</em>`:''}</p>
+    <p class="caps mut" style="margin-top:8px">${esc(d.nx.s)}</p>`:''}
+
+  <div class="btns">
+    <a class="btn primary block" href="${esc(book)}" target="_blank" rel="noopener">${I.cal}${d.nx?'Falar com a '+esc(owner):'Marcar horário'}</a>
+    <div class="grid2" style="gap:8px">
+      ${sl.ig?`<a class="btn block" href="https://instagram.com/${esc(sl.ig)}" target="_blank" rel="noopener">${I.ig}Instagram</a>`:''}
+      <button class="btn block" id="addHome" ${sl.ig?'':'style="grid-column:1/-1"'}>${I.home}Guardar</button>
+    </div>
+  </div>
+
+  <h2>Traz uma amiga</h2>
+  <p class="small" style="color:var(--txt)">Ela ganha o <b style="font-weight:500;color:var(--ivory)">1.º carimbo grátis</b> e tu ganhas <b style="font-weight:500;color:var(--ivory)">1 carimbo extra</b>. Basta ela dizer o teu código na primeira visita.</p>
+  <div class="code">${esc(d.code)}</div>
+  <a class="btn wa block" style="margin-top:16px" href="${esc(wa('',shareTxt))}" target="_blank" rel="noopener">${I.wa}Enviar o código a uma amiga</a>
+
+  <h2>Oferecer um vale</h2>
+  <p class="small">Um mimo para quem gostas: aniversários, Dia da Mãe, Natal.</p>
+  <a class="btn outline block" style="margin-top:14px" href="${esc(wa(sl.ph,`Olá ${owner}! Queria comprar um vale-oferta para uma amiga. Que opções tens?`))}" target="_blank" rel="noopener">${I.gift}Comprar vale-oferta</a>
+
+  ${d.h&&d.h.length?`<h2>O teu histórico</h2><ul class="list-plain hist">
+    ${d.h.map(v=>`<li><span>${esc(v.s)}${v.r?' <span class="champ">· oferta</span>':''}</span><span>${fD(v.d)}</span></li>`).join('')}</ul>`:''}
+
+  <div class="divider"></div>
+  <p class="tiny mut center" style="line-height:1.7">Cartão atualizado a ${fD(d.u)}. Recebes um link novo depois de cada visita.<br>
+  Os teus dados são guardados só pelo ${esc(sl.n||'salão')}, com a tua autorização, para gerir as tuas visitas e enviar-te lembretes. Não são partilhados. Para os consultar, corrigir ou apagar, ou para deixares de receber mensagens, fala com a ${esc(owner)}.</p>`;
+  document.getElementById('addHome').onclick=addHome;
+}
+
+function renderVoucher(v){
+  const sl=v.sl||{}; const owner=sl.o||'Michelly';
+  const expired=v.u&&pd(v.u)<new Date(new Date().toDateString());
+  document.title=`Vale-oferta · ${sl.n||'Michelly Hair'}`;
+  app.innerHTML=`
+  ${masthead}
+  <div class="ticket">
+    <i class="cut l"></i><i class="cut r"></i>
+    <span class="caps champ">Vale-oferta</span>
+    <p class="caps mut" style="margin-top:22px;font-size:9.5px">Para</p>
+    <p class="serif" style="font-size:44px;line-height:1.05;color:var(--ivory)">${esc(v.to)}</p>
+    <div class="ornament" style="margin:18px 20px"><span class="caps" style="font-size:9px">✦</span></div>
+    <p class="serif" style="font-size:27px;line-height:1.2;color:var(--champ2);font-style:italic">${esc(v.w)}</p>
+    ${v.m?`<p style="margin-top:16px;color:var(--txt)">“${esc(v.m)}”</p>`:''}
+    <p class="caps mut" style="margin-top:16px;font-size:9.5px">Com carinho, ${esc(v.f)}</p>
+    <div class="code" style="font-size:19px">${esc(v.c)}</div>
+    <p class="tiny" style="margin-top:12px;color:${expired?'var(--red)':'var(--mut)'}">${expired?'Este vale expirou a '+fD(v.u):'Válido até '+fD(v.u)}</p>
+  </div>
+  <div class="btns">
+    ${expired?'':`<a class="btn primary block" href="${esc(wa(sl.ph,`Olá ${owner}! Recebi um vale-oferta (código ${v.c}) e queria marcar.`))}" target="_blank" rel="noopener">${I.cal}Marcar com este vale</a>`}
+    ${sl.ig?`<a class="btn block" href="https://instagram.com/${esc(sl.ig)}" target="_blank" rel="noopener">${I.ig}Ver o Instagram</a>`:''}
+  </div>
+  <p class="tiny mut center" style="margin-top:26px">Apresenta o código na marcação. Vale não convertível em dinheiro.</p>`;
+}
+
+function addHome(){
+  const ua=navigator.userAgent;
+  const ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&'ontouchend' in document);
+  const steps=ios
+    ?'<li>Toca em <b>Partilhar</b>, em baixo no Safari</li><li>Escolhe <b>Adicionar ao ecrã principal</b></li><li>Toca em <b>Adicionar</b></li>'
+    :'<li>Toca no menu <b>⋮</b>, no canto do Chrome</li><li>Escolhe <b>Adicionar ao ecrã principal</b></li><li>Confirma em <b>Adicionar</b></li>';
+  const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<div class="sheet show"><div class="grab"></div><p class="title">Guardar o <em>cartão</em></p>
+    <p class="mut small" style="margin-top:10px">Fica com o ícone MH no teu telemóvel, como uma app, para veres sempre os teus carimbos.</p>
+    <ol class="steps">${steps}</ol>
+    <p class="tiny mut" style="margin-top:14px">Quando receberes um cartão novo por WhatsApp, abre-o uma vez e o ícone fica atualizado.</p>
+    <div class="foot"><button class="btn primary block">Percebi</button></div></div>`;
+  o.onclick=e=>{if(e.target===o||e.target.tagName==='BUTTON')o.remove()};
+  document.body.append(o);
+}
+
+function render(){
+  const d=read();
+  if(d&&d.t==='c') return renderCard(d);
+  if(d&&d.t==='v') return renderVoucher(d);
+  app.innerHTML=`<div class="lock">${masthead}
+    <p class="lead" style="margin:0 auto">Para veres o teu cartão, abre o link que recebeste no WhatsApp.</p></div>`;
+}
+window.addEventListener('hashchange',render);
+render();
+</script>
+</body>
+</html>
