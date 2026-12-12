@@ -204,7 +204,7 @@ const logoFull = (w = 240) => `<img class="logo-img" src="logo.jpg" width="${w}"
 const P = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICON = {
   plus: P('<path d="M12 5v14M5 12h14"/>'),
-  stamp: P('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5l1.3 3.2 3.2 1.3-3.2 1.3L12 16.5l-1.3-3.2L7.5 12l3.2-1.3z"/>'),
+  stamp: P('<path d="M12 3.2a2.9 2.9 0 0 1 2.9 2.9c0 1-.5 1.8-1.2 2.4l.6 3.5H9.7l.6-3.5a2.9 2.9 0 0 1 1.7-5.3z"/><path d="M5.5 12h13a1.5 1.5 0 0 1 1.5 1.5V16H4v-2.5A1.5 1.5 0 0 1 5.5 12z"/><path d="M6 19.8h12"/>'),
   clock: P('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
   lock: P('<rect x="5.5" y="10.5" width="13" height="9" rx="1.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>'),
   today: P('<rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M4 9.5h16M8.5 3.5v4M15.5 3.5v4"/><circle cx="12" cy="14.5" r="1.2"/>'),
