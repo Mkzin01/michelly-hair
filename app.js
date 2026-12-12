@@ -159,7 +159,7 @@ function cardLink(c) {
     vis: paid(c).length, vipAt: s.vipAt, code: c.code,
     nx: hasFuture(c) ? { d: c.next.date, h: c.next.time, s: c.next.desc || (CATS[c.next.cat] || CATS.outro).l } : null,
     h: c.visits.slice(-12).reverse().map(v => ({ d: v.date, s: v.desc || (CATS[v.cat] || CATS.outro).l, r: v.reward ? 1 : 0 })),
-    sl: { n: s.salon, o: s.owner, ph: phoneIntl(s.phone), ig: s.instagram.replace(/^@/, '') },
+    sl: { n: s.salon, o: s.owner, ph: phoneIntl(s.phone), ig: s.instagram.replace(/^@/, ''), rv: s.review || '' },
     u: iso(today()),
   };
   return baseUrl() + 'cartao.html#c=' + b64url(payload);
