@@ -314,6 +314,25 @@
     .qa.book svg{width:23px;height:23px}
     .qa.book span{font-size:13px}
   }
+  /* bloco de progresso (estilo da referência) */
+  .goal{gap:14px;padding:16px 46px 16px 16px;background:linear-gradient(120deg,#fbf6ec 0%,#f3e8d2 60%,#efe0c2 100%)}
+  .goal > div:last-child{position:relative;z-index:1}
+  .goal .swoosh{position:absolute;right:0;top:0;width:64px;height:100%;pointer-events:none;filter:drop-shadow(0 0 3px rgba(255,240,200,.8))}
+  .goal .gico{position:relative;z-index:1;flex:none;width:58px;height:58px;border-radius:17px;display:grid;place-items:center;background:linear-gradient(150deg,#3a332a 0%,#16130f 70%);color:#e2c27f;box-shadow:0 8px 16px -6px rgba(40,28,10,.55),inset 0 1px 0 rgba(255,255,255,.12)}
+  .goal .gico svg{width:30px;height:30px}
+  .goal.full .gico{animation:bounce 1.8s var(--spring) 1.2s infinite}
+  .goal .gdiv{flex:none;align-self:stretch;width:1.5px;margin:10px 0;border-radius:2px;background:linear-gradient(rgba(60,45,20,.15),rgba(60,45,20,.7) 50%,rgba(60,45,20,.15))}
+  .goal .big{font-size:18px;font-weight:700;color:#1c1712}
+  .goal .sm{color:#5e5446;font-size:14px}
+  .goal .sm b{font-weight:600;color:#5e5446}
+  @media (max-width:420px){
+    .goal{gap:11px;padding:13px 34px 13px 12px}
+    .goal .gico{width:48px;height:48px;border-radius:14px}
+    .goal .gico svg{width:25px;height:25px}
+    .goal .swoosh{width:46px}
+    .goal .big{font-size:15.5px}
+    .goal .sm{font-size:13px}
+  }
   /* Telemóveis com "Reduzir movimento" / "Remover animações" (ou poupança de bateria): cartão parado, mas bonito */
   @media (prefers-reduced-motion:reduce){
     *,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
@@ -502,10 +521,9 @@ function renderCard(d){
   <div class="fliphint" id="fliphint">${I.turn}Toca no cartão para ver como funciona</div>
 
   <div class="goal anim${full?' full':''}">
-    <div class="gring"><svg class="r" viewBox="0 0 72 72" aria-hidden="true"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8cf98"/><stop offset="1" stop-color="#a8844b"/></linearGradient></defs>
-      <circle cx="36" cy="36" r="32" class="bg"/><circle cx="36" cy="36" r="32" class="fg" style="--c:201.1;--off:${(201.1*(1-(full?1:on/d.need))).toFixed(1)}"/></svg>
-      <div class="gb">${I.giftF}</div></div>
-    <div><div class="big">${full?(pz>1?`Tens <em>${pz} prémios</em> à tua espera!`:`O teu <em>prémio</em> está à tua espera!`):`Estás a caminho do teu <em>prémio</em>!`}</div>
+    <svg class="swoosh" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="sw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e3b4" stop-opacity="0"/><stop offset=".5" stop-color="#d9b46c"/><stop offset="1" stop-color="#c9a46a" stop-opacity=".2"/></linearGradient></defs><path d="M28 -5 Q118 60 28 125" fill="none" stroke="url(#sw)" stroke-width="9" stroke-linecap="round"/><path d="M52 -5 Q138 60 52 125" fill="none" stroke="url(#sw)" stroke-width="3" opacity=".9"/></svg>
+    <div class="gico">${I.giftF}</div><span class="gdiv"></span>
+    <div><div class="big">${full?(pz>1?`Tens ${pz} prémios à tua espera!`:`O teu prémio está à tua espera!`):`Estás a caminho do teu prémio!`}</div>
     <div class="sm">${full?'Escolhe uma opção e diz à '+esc(owner)+' na próxima marcação.'+(pz&&on?` E já tens ${on} carimbo${on>1?'s':''} no cartão novo.`:''):`${miss===1?'Falta':'Faltam'} apenas <b>${plural(miss,'carimbo','carimbos')}</b> para desbloqueares a tua recompensa.`}</div>
     ${full?'':`<div class="note-c">O salão adiciona o carimbo no fim de cada serviço de ${d.min} € ou mais.</div>`}
     ${pz?`<span class="cnt">Cartão novo: ${on} de ${d.need}</span>`:''}</div></div>
