@@ -24,19 +24,22 @@
   .masthead .t{font-weight:700;font-size:28px;letter-spacing:-.025em}
 
   /* passe estilo Wallet */
-  .pass-wrap{perspective:1100px;margin:4px 0 0}
-  .flip{position:relative;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(calc(var(--ry,0deg) + var(--f,0deg)));transition:transform .8s var(--spring);animation:passIn .9s var(--spring) both;cursor:pointer;-webkit-tap-highlight-color:transparent}
-  .flip.flipped{--f:180deg}
-  .flip.touch{transition:transform .1s linear}
-  .pass{backface-visibility:hidden;-webkit-backface-visibility:hidden}
-  .pass.back{position:absolute;inset:0;transform:rotateY(180deg);display:flex;flex-direction:column}
+  /* sem 3D permanente (preserve-3d estraga as animações no Safari do iPhone e no Chrome do Android):
+     o cartão vira em duas metades e troca a frente pelo verso a meio */
+  .pass-wrap{margin:4px 0 0}
+  .flip{position:relative;transition:transform .22s cubic-bezier(.55,0,.8,.4);animation:passIn .9s var(--spring) both;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .flip.tilt{transform:perspective(1100px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .1s linear}
+  .flip.turning{transform:perspective(1100px) rotateY(90deg)}
+  .pass.back{position:absolute;inset:0;display:flex;flex-direction:column;visibility:hidden}
+  .flip.flipped .back{visibility:visible}
+  .flip.flipped .front{visibility:hidden}
   .pass{position:relative;border-radius:22px;padding:20px 20px 18px;color:#fff;overflow:hidden;
     background:radial-gradient(120% 90% at 100% 0%,#2a2620 0%,transparent 55%),linear-gradient(160deg,#1c1b19 0%,#0b0b0b 60%,#151412 100%);
     box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 24px 50px -18px rgba(0,0,0,.55),0 8px 20px -10px rgba(0,0,0,.4);
   }
   .pass:before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(140deg,rgba(233,207,150,.65),rgba(233,207,150,.08) 40%,rgba(233,207,150,.4));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
   .pass:after{content:"";position:absolute;top:-50%;left:-80%;width:60%;height:200%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.13),transparent);transform:rotate(18deg);animation:shine 6s ease-in-out 1.2s infinite;pointer-events:none}
-  @keyframes passIn{from{opacity:0;transform:translateY(50px) rotateX(24deg) scale(.94)}to{opacity:1;transform:none}}
+  @keyframes passIn{from{opacity:0;transform:perspective(1100px) translateY(50px) rotateX(24deg) scale(.94)}to{opacity:1;transform:none}}
   @keyframes shine{0%{left:-80%}22%{left:130%}100%{left:130%}}
   .pass .wm{position:absolute;right:-40px;bottom:-46px;width:210px;height:210px;opacity:.07;pointer-events:none}
   .pass .hd{display:flex;align-items:center;gap:10px}
@@ -68,7 +71,7 @@
   .spk{position:absolute;width:5px;height:5px;border-radius:50%;background:#f0d9a6;left:50%;top:50%;pointer-events:none;animation:spk .6s ease-out forwards}
   @keyframes spk{from{transform:translate(-50%,-50%);opacity:1}to{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(.3);opacity:0}}
   /* nome com brilho dourado */
-  .pass .name{background:linear-gradient(100deg,#fff 0%,#fff 40%,#f3dca8 50%,#fff 60%,#fff 100%);background-size:250% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent;animation:nameShine 2.4s ease-in-out 1s both}
+  .pass .name{background:linear-gradient(100deg,#fff 0%,#fff 40%,#f3dca8 50%,#fff 60%,#fff 100%);background-size:250% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:nameShine 2.4s ease-in-out 1s both}
   @keyframes nameShine{to{background-position:-50% 0}}
   /* barra com brilho a passar */
   .pass .prog i{position:relative;overflow:hidden}
@@ -298,11 +301,12 @@ function confetti(){
 }
 // inclinação 3D ao tocar/arrastar o cartão
 function tilt(el){
-  const move=e=>{const r=el.getBoundingClientRect();const p=e.touches?e.touches[0]:e;const x=(p.clientX-r.left)/r.width-.5,y=(p.clientY-r.top)/r.height-.5;
-    el.classList.add('touch');el.style.setProperty('--ry',(x*16).toFixed(2)+'deg');el.style.setProperty('--rx',(-y*12).toFixed(2)+'deg')};
-  const reset=()=>{el.classList.remove('touch');el.style.setProperty('--ry','0deg');el.style.setProperty('--rx','0deg')};
-  el.addEventListener('pointermove',move);el.addEventListener('pointerleave',reset);el.addEventListener('touchmove',move,{passive:true});el.addEventListener('touchend',reset);
-  el.addEventListener('animationend',e=>{if(e.animationName==='passIn')el.style.animation='none'},{once:false});
+  // inclina com o rato (computador); no telemóvel não, porque ao fazer scroll o cartão tremia
+  const move=e=>{ if(e.pointerType!=='mouse'||el.dataset.busy) return; const r=el.getBoundingClientRect();
+    const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+    el.classList.add('tilt');el.style.setProperty('--ry',(x*16).toFixed(2)+'deg');el.style.setProperty('--rx',(-y*12).toFixed(2)+'deg')};
+  el.addEventListener('pointermove',move);el.addEventListener('pointerleave',()=>el.classList.remove('tilt'));
+  el.addEventListener('animationend',e=>{if(e.target===el&&e.animationName==='passIn')el.style.animation='none'});
 }
 
 // Lê os dados do link (o que vem depois de #). Nada é enviado para servidor nenhum.
@@ -455,7 +459,16 @@ function renderCard(d){
   const flip=document.getElementById('flip'), hint=document.getElementById('fliphint');
   try{ if(localStorage.getItem('mh_flipped')) hint.classList.add('gone') }catch(e){}
   tilt(flip);
-  const turn=()=>{flip.classList.remove('touch');flip.classList.toggle('flipped');hint.classList.add('gone');try{localStorage.setItem('mh_flipped','1')}catch(e){}};
+  const turn=()=>{
+    if(flip.dataset.busy) return; flip.dataset.busy='1'; flip.style.animation='none'; flip.classList.remove('tilt');
+    flip.classList.add('turning'); hint.classList.add('gone'); try{localStorage.setItem('mh_flipped','1')}catch(e){}
+    setTimeout(()=>{
+      flip.classList.toggle('flipped'); flip.style.transition='none'; flip.classList.remove('turning');
+      flip.style.transform='perspective(1100px) rotateY(-90deg)'; void flip.offsetWidth;
+      flip.style.transition='transform .36s cubic-bezier(.2,1.3,.4,1)'; flip.style.transform='';
+      setTimeout(()=>{flip.style.transition='';delete flip.dataset.busy},380);
+    },220);
+  };
   flip.addEventListener('click',e=>{ if(e.target.closest('.stamp.on')) return; turn(); });
   flip.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();turn()} });
   // tocar num carimbo: salta e solta faíscas douradas
