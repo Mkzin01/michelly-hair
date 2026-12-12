@@ -217,6 +217,7 @@ const ICON = {
   back: P('<path d="M14.5 6l-6 6 6 6"/>'),
   search: P('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>'),
   wa: P('<path d="M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 8.4 18.6z"/><path d="M9.3 9.2c.2 2.3 2.4 4.6 4.8 5 .6 0 1.2-.6 1.3-1.1l-1.6-.8-.7.7c-.9-.4-1.8-1.3-2.2-2.2l.7-.7-.8-1.6c-.5.1-1.1.7-1.1 1.2z"/>'),
+  cake: P('<path d="M5 20h14M6 20v-7a1.5 1.5 0 0 1 1.5-1.5h9A1.5 1.5 0 0 1 18 13v7"/><path d="M6 15.5c1.2 1 2.3 1 3.5 0s2.3-1 3.5 0 2.3 1 3.5 0 1-.5 1.5-.5"/><path d="M12 11.5V9M12 6.5c.8-.7.8-1.6 0-2.5-.8.9-.8 1.8 0 2.5z"/>'),
   calendar: P('<rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M4 9.5h16M8.5 3.5v4M15.5 3.5v4"/>'),
 };
 
@@ -284,9 +285,11 @@ function renderApp() {
       <button class="icon-btn" id="lockbtn" aria-label="Bloquear">${ICON.lock}</button></div></header>
     <main id="view"></main>
   </div>
-  <nav class="tabs"><div class="in-tabs">${TABS.map(([k, i, l]) => `<button class="tab" data-tab="${k}">${ICON[i]}${l}</button>`).join('')}</div></nav>`;
-  $('#lockbtn').onclick = () => { sessionStorage.removeItem(SS_KEY); renderLock(); };
-  $$('.tab').forEach(b => b.onclick = () => { UI.tab = b.dataset.tab; UI.client = null; render(); scrollTo(0, 0); });
+  <nav class="tabs"><img class="side-logo logo-img" src="logo.jpg" alt="Michelly Hair" width="150" height="123">
+    <div class="in-tabs">${TABS.map(([k, i, l]) => `<button class="tab" data-tab="${k}">${ICON[i]}${l}</button>`).join('')}</div>
+    <button class="tab side-lock" id="sidelock">${ICON.lock}Bloquear</button></nav>`;
+  $('#lockbtn').onclick = $('#sidelock').onclick = () => { sessionStorage.removeItem(SS_KEY); renderLock(); };
+  $$('.tab[data-tab]').forEach(b => b.onclick = () => { UI.tab = b.dataset.tab; UI.client = null; render(); scrollTo(0, 0); });
   render();
 }
 let lastView = '';
@@ -364,58 +367,86 @@ function viewToday() {
   const backupOld = DB.clients.length >= 3 && (!DB.lastBackup || daysBetween(parseD(DB.lastBackup), t) > 14);
   const totalTodo = remind.length + recall.length + bdays.length + lost.length;
 
+  const ym = ti.slice(0, 7), goal = S().goal;
+  const rev = DB.clients.reduce((a, c) => a + paid(c).filter(v => v.date.startsWith(ym)).reduce((x, v) => x + (v.value || 0), 0), 0);
+  const pct = Math.min(1, rev / goal), CIRC = 2 * Math.PI * 42;
+  const active = DB.clients.filter(c => { const st = status(c); return !st.isNew && st.since <= 90; }).length;
+  const widget = (icon, label, n, color, target) =>
+    `<button class="widget${n ? '' : ' zero'}" data-act="goto" data-id="${target}"><i style="--w:${color}">${ICON[icon]}</i><b data-count="${n}">${n}</b><span>${label}</span></button>`;
+  const section = (id, title, n, body, sub = '') =>
+    `<section id="${id}" class="sec"><h2>${title} <span class="count">${n}</span></h2>${sub}<div class="list">${body}</div></section>`;
+
   let html = `
-    <p class="eyebrow">${fmtLong(ti)}</p>
-    <h1 style="margin-top:10px">${hello},<br><em>${esc(S().owner)}</em></h1>
-    <p class="lead">${totalTodo ? `Tens ${plural(totalTodo, 'mensagem', 'mensagens')} para enviar hoje. Cada uma é uma cliente que volta.` : 'Está tudo em dia por hoje.'}</p>
-    <div class="quick">
-      <button class="btn" data-act="newClient">${ICON.plus}Nova cliente</button>
-      <button class="btn primary" data-act="pickClose">${ICON.stamp}Carimbo</button>
-      <button class="btn" data-act="vaga">${ICON.clock}Tenho vaga</button>
-    </div>`;
+  <div class="today-top">
+    <section class="hero">
+      <img class="hero-wm logo-dark" src="mono.jpg" alt="">
+      <div class="hero-txt">
+        <p class="hero-date">${fmtLong(ti)}</p>
+        <h1 class="hero-h">${hello},<br><em>${esc(S().owner)}</em></h1>
+        <p class="hero-sub">${totalTodo ? `${plural(totalTodo, 'mensagem', 'mensagens')} para enviar hoje` : 'Está tudo em dia por hoje'}</p>
+      </div>
+      <button class="ring" data-act="tab" data-id="numeros" aria-label="Meta do mês: ${Math.round(pct * 100)}%">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" class="ring-bg"/><circle cx="50" cy="50" r="42" class="ring-fg" style="--c:${CIRC.toFixed(1)};--off:${(CIRC * (1 - pct)).toFixed(1)}"/></svg>
+        <span class="ring-in"><span class="ring-v"><span data-count="${Math.round(pct * 100)}">${Math.round(pct * 100)}</span><small>%</small></span><span class="ring-l">da meta</span></span>
+      </button>
+      <div class="hero-foot"><span><b data-count="${rev}" data-fmt="eur">${eur(rev)}</b> de ${eur(goal)} este mês</span><span>${plural(active, 'cliente ativa', 'clientes ativas')}</span></div>
+    </section>
+    <div class="side-col">
+      <div class="actions-row">
+        <button class="act primary" data-act="pickClose"><i>${ICON.stamp}</i><span>Carimbo</span></button>
+        <button class="act" data-act="newClient"><i>${ICON.plus}</i><span>Nova cliente</span></button>
+        <button class="act" data-act="vaga"><i>${ICON.clock}</i><span>Tenho vaga</span></button>
+        <button class="act" data-act="newVoucher"><i>${ICON.gift}</i><span>Vale-oferta</span></button>
+      </div>
+      <div class="widgets">
+        ${widget('calendar', 'Agenda de hoje', agenda.length, '#ff3b30', 'sec-agenda')}
+        ${widget('wa', 'Chamar de volta', recall.length + remind.length, '#a8844b', 'sec-recall')}
+        ${widget('cake', 'Aniversários', bdays.length, '#ff6b9a', 'sec-bday')}
+        ${widget('users', 'Recuperar', lost.length, '#007aff', 'sec-lost')}
+      </div>
+    </div>
+  </div>`;
 
-  if (backupOld) html += `<div class="note" style="margin-top:16px">Já passaram mais de 2 semanas sem cópia de segurança. <a href="#" data-act="backup">Fazer agora</a></div>`;
+  if (backupOld) html += `<div class="note">Já passaram mais de 2 semanas sem cópia de segurança. <a href="#" data-act="backup">Fazer agora</a></div>`;
 
-  if (agenda.length) {
-    html += `<h2>Agenda de hoje <span class="count">${agenda.length}</span></h2>` + agenda.map(c =>
-      itemCard(c, `${c.next.time ? `<b class="gold">${esc(c.next.time)}</b> · ` : ''}${esc(c.next.desc || (CATS[c.next.cat] || CATS.outro).l)}`,
-        `<button class="btn primary sm" data-act="close" data-id="${c.id}">Fechar conta</button>`)).join('');
-  }
-  if (remind.length) {
-    html += `<h2>Lembrar marcação de amanhã <span class="count">${remind.length}</span></h2>` + remind.map(c =>
-      itemCard(c, `Amanhã${c.next.time ? ` às ${esc(c.next.time)}` : ''} · ${esc(c.next.desc || (CATS[c.next.cat] || CATS.outro).l)}`,
-        `<button class="btn wa sm" data-act="remind" data-id="${c.id}">Enviar lembrete</button>`)).join('');
+  if (agenda.length) html += section('sec-agenda', 'Agenda de hoje', agenda.length, agenda.map(c =>
+    itemCard(c, `${c.next.time ? `<b>${esc(c.next.time)}</b> · ` : ''}${esc(c.next.desc || (CATS[c.next.cat] || CATS.outro).l)}`,
+      `<button class="btn primary sm" data-act="close" data-id="${c.id}">${ICON.stamp}Fechar conta</button>`)).join(''));
+
+  if (remind.length || recall.length) {
+    const rem = remind.map(c => itemCard(c, `Marcação amanhã${c.next.time ? ` às <b>${esc(c.next.time)}</b>` : ''} · ${esc(c.next.desc || (CATS[c.next.cat] || CATS.outro).l)}`,
+      `<button class="btn wa sm" data-act="remind" data-id="${c.id}">Enviar lembrete</button>`, `<div class="tags"><span class="tag green">Lembrete de véspera</span></div>`));
+    const rec = recall.map(([c, st]) => {
+      const late = st.toDue < 0 ? `<span class="tag red">${plural(-st.toDue, 'dia', 'dias')} depois da data</span>` : st.toDue === 0 ? `<span class="tag gold">É hoje</span>` : `<span class="tag gold">${falta(st.toDue, 'dia', 'dias')}</span>`;
+      return itemCard(c,
+        `${weeksTxt(st.since)} desde ${svcLabel(st.lv).toLowerCase()} · ${st.r.real ? `ritmo dela: ${weeksTxt(st.r.d)}` : `manutenção: ${weeksTxt(st.r.d)}`}`,
+        `<button class="btn wa sm" data-act="recall" data-id="${c.id}">Chamar</button>
+         <button class="btn sm" data-act="appt" data-id="${c.id}">Já marcou</button>
+         <button class="btn ghost sm" data-act="snooze" data-id="${c.id}">Adiar</button>`,
+        `<div class="tags">${late}${isVip(c) ? '<span class="tag gold">Dourada</span>' : ''}</div>`);
+    });
+    html += section('sec-recall', 'Chamar de volta', remind.length + recall.length, rem.concat(rec).join(''));
   }
 
-  html += `<h2>Chamar de volta <span class="count">${recall.length}</span></h2>`;
-  html += recall.length ? recall.map(([c, st]) => {
-    const late = st.toDue < 0 ? `<span class="tag red">${plural(-st.toDue, 'dia', 'dias')} depois da data</span>` : st.toDue === 0 ? `<span class="tag gold">É hoje</span>` : `<span class="tag gold">${falta(st.toDue, 'dia', 'dias')}</span>`;
-    return itemCard(c,
-      `${weeksTxt(st.since)} desde ${svcLabel(st.lv).toLowerCase()} · ${st.r.real ? `ritmo dela: ${weeksTxt(st.r.d)}` : `manutenção: ${weeksTxt(st.r.d)}`}`,
-      `<button class="btn wa sm" data-act="recall" data-id="${c.id}">Chamar</button>
-       <button class="btn sm" data-act="appt" data-id="${c.id}">Já marcou</button>
-       <button class="btn ghost sm" data-act="snooze" data-id="${c.id}">Adiar 1 semana</button>`,
-      `<div class="tags">${late}${isVip(c) ? '<span class="tag gold">Dourada</span>' : ''}</div>`);
-  }).join('') : `<div class="empty">Ninguém para chamar hoje. As clientes aparecem aqui uns dias antes do tempo de manutenção.</div>`;
+  if (bdays.length) html += section('sec-bday', 'Aniversários este mês', bdays.length, bdays.map(c => {
+    const [m, d] = c.bday.split('-').map(Number);
+    return itemCard(c, `Faz anos a <b>${d} de ${MONTHS[m - 1]}</b> · mimo: ${esc(S().bdayGift)}`,
+      `<button class="btn wa sm" data-act="bday" data-id="${c.id}">Dar os parabéns</button>`);
+  }).join(''));
 
-  if (bdays.length) {
-    html += `<h2>Aniversários este mês <span class="count">${bdays.length}</span></h2>` + bdays.map(c => {
-      const [m, d] = c.bday.split('-').map(Number);
-      return itemCard(c, `Faz anos a ${d} de ${MONTHS[m - 1]} · mimo: ${esc(S().bdayGift)}`,
-        `<button class="btn wa sm" data-act="bday" data-id="${c.id}">Dar os parabéns</button>`);
-    }).join('');
-  }
-  if (lost.length) {
-    html += `<h2>Recuperar clientes <span class="count">${lost.length}</span></h2>
-      <p class="small mut" style="margin:-4px 0 10px">Não voltam há mais de 3 meses.</p>` + lost.map(([c, st]) =>
-      itemCard(c, `Última visita: ${fmtDY(st.lv.date)} (${plural(Math.floor(st.since / 30), 'mês', 'meses')})`,
-        `<button class="btn wa sm" data-act="lost" data-id="${c.id}">"Tenho saudades tuas"</button>`)).join('');
-  }
+  if (lost.length) html += section('sec-lost', 'Recuperar clientes', lost.length, lost.map(([c, st]) =>
+    itemCard(c, `Última visita a ${fmtDY(st.lv.date)} · há ${plural(Math.floor(st.since / 30), 'mês', 'meses')}`,
+      `<button class="btn wa sm" data-act="lost" data-id="${c.id}">Tenho saudades tuas</button>`)).join(''),
+    `<p class="small mut" style="margin:-6px 2px 12px">Não voltam há mais de 3 meses.</p>`);
+
   if (!DB.clients.length) {
-    html += `<div class="divider"></div><div class="card center" style="padding:24px">
-      <p class="serif" style="font-size:22px">Começa pela primeira cliente</p>
-      <p class="mut small" style="margin:6px 0 14px">Adiciona-a ao fechar a conta: ela recebe o cartão no WhatsApp e já sai com o 1.º carimbo.</p>
-      <button class="btn primary" data-act="newClient">+ Nova cliente</button></div>`;
+    html += `<div class="allclear"><div class="ok">${ICON.plus}</div><h3>Começa pela primeira cliente</h3>
+      <p>Adiciona-a ao fechar a conta: ela recebe o cartão no WhatsApp e já sai com o 1.º carimbo.</p>
+      <button class="btn primary" style="margin-top:16px" data-act="newClient">${ICON.plus}Nova cliente</button></div>`;
+  } else if (!totalTodo && !agenda.length) {
+    html += `<div class="allclear"><div class="ok"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <h3>Está tudo em dia</h3>
+      <p>Quando chegar a altura da manutenção de uma cliente, ela aparece aqui para a chamares com um toque.</p></div>`;
   }
   return html;
 }
@@ -443,7 +474,7 @@ function viewClients() {
   return `<div class="row between"><h1>Clientes</h1><button class="btn primary sm" data-act="newClient">${ICON.plus}Nova</button></div>
     <p class="lead">${plural(DB.clients.length, 'cliente', 'clientes')} · ${DB.clients.filter(isVip).length} douradas</p>
     <div class="search" style="margin:22px 0 18px">${ICON.search}<input class="in" id="q" placeholder="Procurar por nome, telemóvel ou código" value="${esc(UI.q)}" autocomplete="off"></div>
-    <div id="clist">${clientList()}</div>`;
+    <div id="clist" class="list">${clientList()}</div>`;
 }
 
 /* ---------- FICHA DA CLIENTE ---------- */
@@ -653,6 +684,8 @@ function clientForm(c) {
 
 /* ---------- ações ---------- */
 const ACT = {
+  goto: id => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else toast('Nada por agora nesta lista.'); },
+  tab: id => { UI.tab = id; UI.client = null; render(); scrollTo(0, 0); },
   open: id => { UI.client = id; render(); scrollTo(0, 0); },
   back: () => { UI.client = null; render(); },
 
