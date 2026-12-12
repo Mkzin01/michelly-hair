@@ -139,7 +139,7 @@ function phoneIntl(p) {
 }
 const waUrl = (phone, text) => `https://wa.me/${phone ? phoneIntl(phone) : ''}?text=${encodeURIComponent(text)}`;
 function openWa(phone, text) { window.open(waUrl(phone, text), '_blank', 'noopener'); }
-const sig = () => `\n— ${S().owner}, ${S().salon}`;
+const sig = () => `\n— ${S().salon.includes(S().owner) ? S().salon : `${S().owner}, ${S().salon}`}`;
 
 /* ---------- links de cartão e vale ---------- */
 function b64url(obj) {
@@ -152,36 +152,45 @@ function baseUrl() {
   if (!b) b = location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '');
   return b.endsWith('/') ? b : b + '/';
 }
+// Link curto: texto compacto separado por ~ e codificado em base64url.
+// Só vai no link o que difere dos dados fixos em salao.js.
+const D0 = new Date(2020, 0, 1);
+const d36 = d => Math.round((parseD(d) - D0) / 864e5).toString(36);
+const clean = t => String(t || '').replace(/[~|,^=]/g, ' ').replace(/\s+/g, ' ').trim();
+const svcCode = (desc, cat) => desc ? clean(desc) : (CAT_CODE[cat] || 'o');
+function b64text(t) {
+  const bytes = new TextEncoder().encode(t);
+  let bin = ''; bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
 function cardLink(c) {
   const s = S();
-  const payload = {
-    t: 'c', n: c.name, st: c.stamps, need: s.need, min: s.minValue,
-    vis: paid(c).length, vipAt: s.vipAt, code: c.code,
-    nx: hasFuture(c) ? { d: c.next.date, h: c.next.time, s: c.next.desc || (CATS[c.next.cat] || CATS.outro).l } : null,
-    h: c.visits.slice(-12).reverse().map(v => ({ d: v.date, s: v.desc || (CATS[v.cat] || CATS.outro).l, r: v.reward ? 1 : 0 })),
-    sl: { n: s.salon, o: s.owner, ph: phoneIntl(s.phone), ig: s.instagram.replace(/^@/, ''), rv: s.review || '' },
-    u: iso(today()),
-  };
-  return baseUrl() + 'cartao.html#c=' + b64url(payload);
+  const nx = hasFuture(c) ? [d36(c.next.date), (c.next.time || '').replace(':', ''), svcCode(c.next.desc, c.next.cat)].join(',') : '';
+  const hist = c.visits.slice(-6).reverse().map(v => [d36(v.date), svcCode(v.desc && v.desc.replace(/\s*\(oferta do cartão\)/i, ''), v.cat)].concat(v.reward ? ['1'] : []).join(',')).join('|');
+  const mine = { n: s.salon, o: s.owner, ph: phoneIntl(s.phone), ig: s.instagram.replace(/^@/, ''), rv: s.review || '', need: s.need, min: s.minValue, vip: s.vipAt };
+  const ov = Object.keys(mine).filter(k => String(mine[k] ?? '') !== String(SALAO[k] ?? '')).map(k => k + '=' + clean(mine[k])).join('^');
+  const parts = ['3', clean(c.name), c.stamps, paid(c).length, c.code, nx, hist, d36(iso(today())), ov];
+  while (parts.length && parts[parts.length - 1] === '') parts.pop();
+  return baseUrl() + 'c#' + b64text(parts.join('~'));
 }
 function voucherLink(v) {
   const s = S();
-  return baseUrl() + 'cartao.html#v=' + b64url({ t: 'v', ...v, sl: { n: s.salon, o: s.owner, ph: phoneIntl(s.phone), ig: s.instagram.replace(/^@/, '') } });
+  return baseUrl() + 'c#v=' + b64url({ t: 'v', ...v, sl: { n: s.salon, o: s.owner, ph: phoneIntl(s.phone), ig: s.instagram.replace(/^@/, '') } });
 }
 
 /* ---------- mensagens ---------- */
 const MSG = {
-  card: c => `Olá ${first(c)}! 💛 Aqui está o teu cartão ${S().salon} atualizado: ${Math.min(c.stamps, S().need)}/${S().need} carimbos. ${missingTxt(c)}\n\n${cardLink(c)}${sig()}`,
-  recall: (c, st) => `Olá ${first(c)}! Já passaram ${weeksTxt(st.since)} desde ${(CATS[st.lv.cat] || CATS.outro).desde}. ${missingTxt(c)} Queres que te reserve um horário esta semana? 💛${sig()}`,
-  bday: c => `Feliz aniversário, ${first(c)}! 🎂✨ Este mês é teu: tens ${S().bdayGift} até ao fim de ${MONTHS[today().getMonth()]}. Queres que te marque um horário para te mimares?${sig()}`,
-  lost: (c, st) => `Olá ${first(c)}, tenho saudades tuas! 💛 Já não te vejo há ${plural(Math.max(3, Math.floor(st.since / 30)), 'mês', 'meses')}. Para voltares, guardei-te ${S().lostOffer}. Queres que te reserve um horário?${sig()}`,
-  remind: c => `Olá ${first(c)}! Só para lembrar: amanhã, ${fmtLong(c.next.date)}${c.next.time ? `, às ${c.next.time}` : ''}, tens marcação no ${S().salon}${c.next.desc || c.next.cat ? ` (${c.next.desc || (CATS[c.next.cat] || CATS.outro).l})` : ''}. Se não puderes vir, avisa-me por favor para eu dar a vaga a outra cliente. Até amanhã! 💛`,
-  confirm: c => `Olá ${first(c)}! Ficou marcado: ${fmtLong(c.next.date)}${c.next.time ? ` às ${c.next.time}` : ''}${c.next.desc || c.next.cat ? ` — ${c.next.desc || (CATS[c.next.cat] || CATS.outro).l}` : ''}. Na véspera envio-te um lembrete. Até lá! 💛${sig()}`,
-  review: c => `Obrigada pela visita, ${first(c)}! 💛 Se gostaste do resultado, deixas-me uma avaliação no Google? Demora 30 segundos e ajuda imenso um salão pequeno como o meu:\n${S().review}`,
-  vaga: (c, slot, st) => `Olá ${first(c)}! Tenho uma vaga ${slot} e lembrei-me logo de ti — já está quase na altura ${(CATS[st.lv.cat] || CATS.outro).da}. Queres ficar com ela? É para quem responder primeiro 😊${sig()}`,
-  consent: name => `Olá ${name || ''}! Sou a ${S().owner}, do ${S().salon} 💛 Para te dar o cartão de fidelização (${S().need} visitas = ${REWARD_TXT}), preciso da tua autorização para guardar o teu nome, telemóvel, data de aniversário e o histórico dos serviços, e para te enviar lembretes e ofertas por WhatsApp. Os dados ficam só comigo, não são partilhados com ninguém, e podes pedir para os ver ou apagar quando quiseres. Respondes "SIM" para aceitar?`,
-  thanksRef: (ref, friend) => `Olá ${first(ref)}! Obrigada por me trazeres a ${first(friend)} 💛 Ganhaste 1 carimbo extra no teu cartão!\n\n${cardLink(ref)}${sig()}`,
-  vip: c => `${first(c)}, chegaste às ${S().vipAt} visitas! ✨ A partir de hoje és Cliente Dourada do ${S().salon}: tens prioridade na agenda e és a primeira a saber das vagas. Obrigada pela confiança 💛${sig()}`,
+  card: c => `Olá ${first(c)}! ✨ O teu cartão ${S().salon}: ${Math.min(c.stamps, S().need)}/${S().need} carimbos. ${missing(c) ? `${falta(missing(c), 'visita', 'visitas')} para o teu prémio à escolha.` : 'Já tens um prémio à tua espera!'}\n\nVê aqui o teu cartão:\n${cardLink(c)}${sig()}`,
+  recall: (c, st) => `Olá ${first(c)}! Já passaram ${weeksTxt(st.since)} desde ${(CATS[st.lv.cat] || CATS.outro).desde}. ${missingTxt(c)} Queres que te reserve um horário esta semana? ✨${sig()}`,
+  bday: c => `Feliz aniversário, ${first(c)}! ✨ Este mês é teu: tens ${S().bdayGift} até ao fim de ${MONTHS[today().getMonth()]}. Queres que te marque um horário para te mimares?${sig()}`,
+  lost: (c, st) => `Olá ${first(c)}, tenho saudades tuas! ✨ Já não te vejo há ${plural(Math.max(3, Math.floor(st.since / 30)), 'mês', 'meses')}. Para voltares, guardei-te ${S().lostOffer}. Queres que te reserve um horário?${sig()}`,
+  remind: c => `Olá ${first(c)}! Só para lembrar: amanhã, ${fmtLong(c.next.date)}${c.next.time ? `, às ${c.next.time}` : ''}, tens marcação no ${S().salon}${c.next.desc || c.next.cat ? ` (${c.next.desc || (CATS[c.next.cat] || CATS.outro).l})` : ''}. Se não puderes vir, avisa-me por favor para eu dar a vaga a outra cliente. Até amanhã! ✨`,
+  confirm: c => `Olá ${first(c)}! Ficou marcado: ${fmtLong(c.next.date)}${c.next.time ? ` às ${c.next.time}` : ''}${c.next.desc || c.next.cat ? ` — ${c.next.desc || (CATS[c.next.cat] || CATS.outro).l}` : ''}. Na véspera envio-te um lembrete. Até lá! ✨${sig()}`,
+  review: c => `Obrigada pela visita, ${first(c)}! ✨ Se gostaste do resultado, deixas-me uma avaliação no Google? Demora 30 segundos e ajuda imenso um salão pequeno como o meu:\n${S().review}`,
+  vaga: (c, slot, st) => `Olá ${first(c)}! Tenho uma vaga ${slot} e lembrei-me logo de ti — já está quase na altura ${(CATS[st.lv.cat] || CATS.outro).da}. Queres ficar com ela? É para quem responder primeiro ☺${sig()}`,
+  consent: name => `Olá ${name || ''}! Sou a ${S().owner}, do ${S().salon} ✨ Para te dar o cartão de fidelização (${S().need} visitas = ${REWARD_TXT}), preciso da tua autorização para guardar o teu nome, telemóvel, data de aniversário e o histórico dos serviços, e para te enviar lembretes e ofertas por WhatsApp. Os dados ficam só comigo, não são partilhados com ninguém, e podes pedir para os ver ou apagar quando quiseres. Respondes "SIM" para aceitar?`,
+  thanksRef: (ref, friend) => `Olá ${first(ref)}! Obrigada por me trazeres a ${first(friend)} ✨ Ganhaste 1 carimbo extra no teu cartão!\n\n${cardLink(ref)}${sig()}`,
+  vip: c => `${first(c)}, chegaste às ${S().vipAt} visitas! ✨ A partir de hoje és Cliente Dourada do ${S().salon}: tens prioridade na agenda e és a primeira a saber das vagas. Obrigada pela confiança ✨${sig()}`,
 };
 
 /* ---------- PIN ---------- */
@@ -957,7 +966,7 @@ const ACT = {
   sendVoucher(code) {
     const v = DB.vouchers.find(x => x.code === code);
     const link = voucherLink({ c: v.code, w: v.what, f: v.from, to: v.to, m: v.msg, u: v.until });
-    const text = `Olá ${v.from.split(/\s+/)[0]}! 💛 Aqui está o vale-oferta para a ${v.to}: ${v.what}.\nBasta reencaminhares esta mensagem para ela:\n\n🎁 ${link}${sig()}`;
+    const text = `Olá ${v.from.split(/\s+/)[0]}! ✨ Aqui está o vale-oferta para a ${v.to}: ${v.what}.\nBasta reencaminhares esta mensagem para ela:\n\n🎁 ${link}${sig()}`;
     openSheet(`<p class="title">Vale ${esc(v.code)}</p><p class="mut">${esc(v.what)} · para ${esc(v.to)}</p>
       <div class="foot">
         ${v.phone ? `<button class="btn wa block" id="vwa">Enviar a ${esc(v.from)} por WhatsApp</button>` : ''}

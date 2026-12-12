@@ -5,7 +5,9 @@ Web app para o telemóvel. Não se instala nada, não tem mensalidade e não tem
 | Ficheiro | Para quê |
 |---|---|
 | `index.html` + `app.js` | **Painel da cabeleireira** (com PIN) |
-| `cartao.html` | **Cartão da cliente** e **vale-oferta** (abertos pelo link do WhatsApp) |
+| `c.html` | **Cartão da cliente** e **vale-oferta** (abertos pelo link do WhatsApp) |
+| `salao.js` | Dados fixos do salão (telemóvel, Instagram, link do Google). O que estiver aqui não vai no link, que fica mais curto |
+| `cartao.html` | Só reencaminha os links antigos para `c.html` |
 | `style.css`, `logo.jpg`, `mono.jpg`, `icon-*.png`, `favicon.png`, `manifest.webmanifest` | Estilo claro ao estilo iPhone, com animações, e a logo Michelly Hair |
 
 ## 1. Publicar grátis (uma vez, 5 minutos)
