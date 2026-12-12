@@ -45,6 +45,7 @@ as $$
     'n',     cli ->> 'name',
     'st',    coalesce((cli ->> 'stamps')::int, 0),
     'pz',    coalesce((cli ->> 'prize')::int, 0),
+    'since', (select min(v ->> 'date') from jsonb_array_elements(coalesce(cli -> 'visits', '[]')) v),
     'vis',   (select count(*) from jsonb_array_elements(coalesce(cli -> 'visits', '[]')) v
               where coalesce(v ->> 'reward', 'false') <> 'true'),
     'code',  coalesce(cli ->> 'code', ''),

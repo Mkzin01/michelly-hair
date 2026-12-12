@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f2f2f7">
+<meta name="color-scheme" content="light">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -41,7 +42,7 @@
   .pass:after{content:"";position:absolute;top:-50%;left:-80%;width:60%;height:200%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.13),transparent);transform:rotate(18deg);animation:shine 6s ease-in-out 1.2s infinite;pointer-events:none}
   @keyframes passIn{from{opacity:0;transform:perspective(1100px) translateY(50px) rotateX(24deg) scale(.94)}to{opacity:1;transform:none}}
   @keyframes shine{0%{left:-80%}22%{left:130%}100%{left:130%}}
-  .pass .wm{position:absolute;right:-40px;bottom:-46px;width:210px;height:210px;opacity:.07;pointer-events:none}
+  .pass .wm{position:absolute;right:-34px;bottom:-40px;width:150px;height:150px;opacity:.045;pointer-events:none}
   .pass .hd{display:flex;align-items:center;gap:10px}
   .pass .hd .nm{font-size:11px;letter-spacing:.32em;font-weight:500;color:rgba(255,255,255,.9)}
   .pass .lvl{margin-left:auto;font-size:10.5px;font-weight:700;letter-spacing:.12em;padding:4px 9px;border-radius:20px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.75)}
@@ -196,7 +197,7 @@
   .pass .stamps.big .stamp{width:min(44px,12.5vw);height:min(44px,12.5vw)}
   .pass .fields{margin-top:11px}
   .pass .fields .v{font-size:15px}
-  .pass .wm{width:170px;height:170px}
+  .pass .wm{width:120px;height:120px;right:-28px;bottom:-34px}
   .goal{gap:12px;margin-top:12px;padding:12px 14px 12px 12px;border-radius:18px}
   .gring{width:56px;height:56px}
   .gring .gb{inset:9px}
@@ -249,7 +250,7 @@
 <body>
 <div class="wrap" id="app"></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="salao.js?v=2"></script>
+<script src="salao.js?v=3"></script>
 <script>
 'use strict';
 const MONTHS=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
@@ -346,7 +347,7 @@ const intl=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.s
 const svcOf=v=>v.desc||svcName(CAT_CODE[v.cat]||'o');
 function liveToD(j){
   const sl=j.sl||{};
-  return {t:'c',live:1,n:j.n||'',st:+j.st||0,pz:+j.pz||0,vis:+j.vis||0,code:j.code||'',need:+j.need||+SALAO.need,min:+j.min||+SALAO.min,vipAt:+j.vipAt||+SALAO.vip,
+  return {t:'c',live:1,n:j.n||'',st:+j.st||0,pz:+j.pz||0,since:j.since||'',vis:+j.vis||0,code:j.code||'',need:+j.need||+SALAO.need,min:+j.min||+SALAO.min,vipAt:+j.vipAt||+SALAO.vip,
     nx:j.nx?{d:j.nx.d,h:j.nx.h||'',s:svcOf(j.nx)}:null,
     h:(j.h||[]).map(v=>({d:v.d,s:svcOf(v),r:v.r?1:0})),u:j.u||null,
     sl:{n:sl.n||SALAO.n,o:sl.o||SALAO.o,ph:intl(sl.ph)||SALAO.ph,ig:(sl.ig||SALAO.ig||'').replace(/^@/,''),rv:sl.rv||SALAO.rv}};
@@ -373,7 +374,7 @@ function read(){
 }
 
 function renderCard(d){
-  const first=d.n.trim().split(/\s+/)[0];
+  d.n=nameCase(d.n); const first=d.n.split(' ')[0];
   // pz: prémios à espera (o cartão recomeça logo ao completar); nos links antigos o prémio é st>=need
   const pz=+d.pz||0, on=Math.min(d.st,d.need), full=pz>0||d.st>=d.need, miss=Math.max(0,d.need-d.st);
   const vip=d.vis>=d.vipAt, toVip=d.vipAt-d.vis;
@@ -392,7 +393,7 @@ function renderCard(d){
     <div class="dust">${Array.from({length:9},()=>`<i style="left:${(Math.random()*95).toFixed(1)}%;--d:${(5+Math.random()*5).toFixed(1)}s;--w:${(Math.random()*6).toFixed(1)}s;--x:${((Math.random()-.5)*40).toFixed(0)}px"></i>`).join('')}</div>
     <img class="wm logo-dark" src="mono.jpg" alt="">
     <div class="hd"><img class="logo-dark" src="mono.jpg" width="34" height="34" alt=""><span class="nm">MICHELLY HAIR</span>
-      <span class="lvl${vip||pz?' vip':''}">${pz?'PRÉMIO À ESPERA':vip?'DOURADA':'CLIENTE'}</span></div>
+      <span class="lvl${vip||pz?' vip':''}">${pz?'PRÉMIO À ESPERA':vip?'DOURADA':d.since?'DESDE '+d.since.slice(0,4):'CLIENTE'}</span></div>
     <div style="margin-top:18px" class="lb">Cartão de fidelização</div>
     <div class="name">${esc(d.n)}</div>
     <div class="stamps big" aria-label="${on} de ${d.need} carimbos">${Array.from({length:d.need},(_,i)=>`<i class="stamp${i<on?' on':''}${i===on&&!(d.st>=d.need)?' next':''}${i===d.need-1?' last':''}" style="--i:${i}">${i===d.need-1?I.spark:i+1}</i>`).join('')}</div>
@@ -421,7 +422,7 @@ function renderCard(d){
       <div class="gb">${I.giftF}</div></div>
     <div><div class="big">${full?(pz>1?`Tens <em>${pz} prémios</em> à tua espera!`:`O teu <em>prémio</em> está à tua espera!`):`${miss===1?'Falta':'Faltam'} <em>${plural(miss,'visita','visitas')}</em> para o teu prémio`}</div>
     <div class="sm">${full?'Escolhe uma opção e diz à '+esc(owner)+' na próxima marcação.'+(pz&&on?` E já tens ${on} carimbo${on>1?'s':''} no cartão novo.`:''):`Cada visita de ${d.min} € ou mais vale 1 carimbo.`}</div>
-    <span class="cnt">${pz?`Cartão novo: ${on} de ${d.need}`:`${on} de ${d.need} carimbos`}</span></div></div>
+    ${pz?`<span class="cnt">Cartão novo: ${on} de ${d.need}</span>`:''}</div></div>
   <div class="prizes anim"><div class="pt">${full?'Escolhe o teu prémio':'Ao 5.º carimbo escolhes'}</div>
     <div class="pz h"><i>${I.dropF}</i><span><b>Hidratação profunda</b>Truss</span></div>
     <div class="pz e"><i>${I.brushF}</i><span><b>Escova</b>grátis</span></div>

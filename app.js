@@ -56,7 +56,7 @@ const eur = n => (Math.round(n * 100) / 100).toLocaleString('pt-PT', { style: 'c
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
 const falta = (n, s, p) => `${n === 1 ? 'Falta' : 'Faltam'} ${plural(n, s, p)}`;
-const first = c => c.name.trim().split(/\s+/)[0];
+const first = c => nameCase(c.name).split(' ')[0];
 const initials = c => c.name.trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 
 function toast(msg) {
@@ -78,7 +78,7 @@ function loadDB() {
 }
 const rkey = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'; return [...crypto.getRandomValues(new Uint8Array(7))].map(x => a[x % a.length]).join(''); };
 function save() {
-  DB.clients.forEach(c => { if (!c.key) c.key = rkey(); settle(c); });
+  DB.clients.forEach(c => { if (!c.key) c.key = rkey(); settle(c); c.name = nameCase(c.name); });
   try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
   catch (e) { alert('Não foi possível guardar. O armazenamento do telemóvel pode estar cheio.'); }
   markDirty();
@@ -356,7 +356,7 @@ async function start(fresh) {
   root.innerHTML = `<div class="lock">${logoFull(220)}<p class="caps mut" style="margin-top:14px">A carregar as clientes…</p></div>`;
   await Promise.race([reconcile(), new Promise(r => setTimeout(r, 8000))]);
   if (!AUTH) return renderLogin('A sessão terminou. Entra outra vez.');
-  if (DB.clients.some(c => !c.key || c.stamps >= S().need)) save();
+  if (DB.clients.some(c => !c.key || c.stamps >= S().need || c.name !== nameCase(c.name))) save();
   if (!S().pinHash) return renderSetup();
   if (sessionStorage.getItem(SS_KEY) === '1') return renderApp();
   renderLock();
@@ -902,7 +902,7 @@ function viewMore() {
     <button class="btn block" data-act="logout">Sair da conta neste dispositivo</button>
     <button class="btn danger block" data-act="wipe">Apagar todos os dados (também na conta)</button>
   </div></div>
-  <p class="tiny mut center" style="margin:24px 0 8px">${esc(s.salon)} · fidelização · os dados ficam na tua conta e só tu os vês · versão 12</p>`;
+  <p class="tiny mut center" style="margin:24px 0 8px">${esc(s.salon)} · fidelização · os dados ficam na tua conta e só tu os vês · versão 13</p>`;
 }
 
 /* ---------- folha (bottom sheet) ---------- */
@@ -974,7 +974,7 @@ const ACT = {
         const phone = f.phone.trim();
         if (DB.clients.some(c => phoneIntl(c.phone) === phoneIntl(phone))) return toast('Já existe uma cliente com este telemóvel.');
         const c = {
-          id: uid(), name: f.name.trim(), phone, bday: f.bd && f.bm ? `${pad(f.bm)}-${pad(f.bd)}` : '',
+          id: uid(), name: nameCase(f.name), phone, bday: f.bd && f.bm ? `${pad(f.bm)}-${pad(f.bd)}` : '',
           code: genCode(f.name), stamps: 0, rewards: 0, refs: 0, visits: [], profile: {},
           consent: { data: true, msgs: !!f.cmsgs, date: iso(today()), how: 'registado no salão' },
           created: iso(today()),
@@ -1006,7 +1006,7 @@ const ACT = {
       <div class="foot"><button class="btn primary block">Guardar</button><button type="button" class="btn ghost block" data-close>Cancelar</button></div></form>`, sh => {
       $('#ec', sh).onsubmit = e => {
         e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
-        Object.assign(c, { name: f.name.trim(), phone: f.phone.trim(), bday: f.bd && f.bm ? `${pad(f.bm)}-${pad(f.bd)}` : '' });
+        Object.assign(c, { name: nameCase(f.name), phone: f.phone.trim(), bday: f.bd && f.bm ? `${pad(f.bm)}-${pad(f.bd)}` : '' });
         save(); closeSheet(); render(); toast('Dados atualizados.');
       };
     });
