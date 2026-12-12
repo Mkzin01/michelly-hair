@@ -408,7 +408,7 @@ function renderCard(d){
     <img class="wm logo-dark" src="mono.jpg" alt="">
     <div class="hd"><img class="logo-dark" src="mono.jpg" width="28" height="28" alt=""><span class="nm">MICHELLY HAIR</span></div>
     <div class="bt">Como funciona</div>
-    <ol><li><b>1</b>Cada visita de ${d.min} € ou mais vale 1 carimbo</li>
+    <ol><li><b>1</b>Cada serviço de ${d.min} € ou mais vale 1 carimbo, adicionado pelo salão</li>
       <li><b>${d.need}</b>Ao ${d.need}.º carimbo escolhes o teu prémio</li>
       <li><b>${d.vipAt}</b>Com ${d.vipAt} visitas passas a Cliente Dourada</li></ol>
     <div class="bcode"><div><div class="lb">O teu código</div><div class="v">${esc(d.code)}</div></div><span class="turn">Toca para voltar</span></div>
@@ -421,7 +421,7 @@ function renderCard(d){
       <circle cx="36" cy="36" r="32" class="bg"/><circle cx="36" cy="36" r="32" class="fg" style="--c:201.1;--off:${(201.1*(1-(full?1:on/d.need))).toFixed(1)}"/></svg>
       <div class="gb">${I.giftF}</div></div>
     <div><div class="big">${full?(pz>1?`Tens <em>${pz} prémios</em> à tua espera!`:`O teu <em>prémio</em> está à tua espera!`):`${miss===1?'Falta':'Faltam'} <em>${plural(miss,'visita','visitas')}</em> para o teu prémio`}</div>
-    <div class="sm">${full?'Escolhe uma opção e diz à '+esc(owner)+' na próxima marcação.'+(pz&&on?` E já tens ${on} carimbo${on>1?'s':''} no cartão novo.`:''):`Cada visita de ${d.min} € ou mais vale 1 carimbo.`}</div>
+    <div class="sm">${full?'Escolhe uma opção e diz à '+esc(owner)+' na próxima marcação.'+(pz&&on?` E já tens ${on} carimbo${on>1?'s':''} no cartão novo.`:''):`O salão adiciona o carimbo no fim de cada serviço de ${d.min} € ou mais. Não precisas de fazer nada.`}</div>
     ${pz?`<span class="cnt">Cartão novo: ${on} de ${d.need}</span>`:''}</div></div>
   <div class="prizes anim"><div class="pt">${full?'Escolhe o teu prémio':'Ao 5.º carimbo escolhes'}</div>
     <div class="pz h"><i>${I.dropF}</i><span><b>Hidratação profunda</b>Truss</span></div>
