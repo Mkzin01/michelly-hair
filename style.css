@@ -301,3 +301,10 @@ body.sheet-open .tabs{transform:translateY(110%)}
 @media (min-width:1200px){
   .widgets{gap:12px}
 }
+
+/* ícone oficial do WhatsApp (preenchido) */
+svg.wa-i{fill:currentColor;stroke:none}
+.btn.wa{background:#25d366;color:#fff;box-shadow:0 4px 14px rgba(37,211,102,.28)}
+.btn.wa svg.wa-i{width:19px;height:19px}
+.btn.wa.sm{box-shadow:0 2px 8px rgba(37,211,102,.25)}
+.widget i svg.wa-i{width:17px;height:17px}
