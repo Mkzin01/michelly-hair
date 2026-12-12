@@ -259,7 +259,10 @@
   .pz:before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(140deg,rgba(233,207,150,.55),rgba(233,207,150,.06) 45%,rgba(233,207,150,.3));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
   .pz i{width:46px;height:46px;border-radius:50%;background:rgba(233,207,150,.08);box-shadow:inset 0 0 0 1px rgba(233,207,150,.22)}
   .pz i svg{width:30px;height:30px}
-  .pz span{color:#cdb58a}
+  .pz span{color:#cdb58a;padding:0 6px}
+  .pz{padding:0 0 11px;gap:8px;justify-content:flex-start}
+  .pz .ph{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:17px 17px 0 0;-webkit-mask:linear-gradient(#000 70%,transparent);mask:linear-gradient(#000 70%,transparent)}
+  .pz:before{z-index:1}
   .pz b{color:#fff}
   .status{position:relative;background:linear-gradient(135deg,#fffdf8 0%,#f6efe1 100%);border-radius:20px;padding:15px 16px 13px;box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 8px 22px -14px rgba(140,105,50,.4),0 1px 3px rgba(0,0,0,.05)}
   .status .s-top{display:flex;align-items:center;gap:12px}
@@ -295,7 +298,9 @@
     .sec-h{margin:16px 2px 7px}
     .sec-h .st{font-size:11px}
     .sec-h .chip{font-size:10.5px;padding:2px 8px}
-    .pz{padding:10px 5px 9px;gap:6px}
+    .pz{padding:0 0 9px;gap:5px}
+    .pz .ph{border-radius:12px 12px 0 0}
+    .pz span{padding:0 4px}
     .pz i{width:38px;height:38px}
     .pz i svg{width:25px;height:25px}
     .status{padding:13px 13px 11px;border-radius:18px}
@@ -506,9 +511,9 @@ function renderCard(d){
     ${pz?`<span class="cnt">Cartão novo: ${on} de ${d.need}</span>`:''}</div></div>
   <div class="sec-h anim"><span class="st">${I.giftL}${full?'Escolhe o teu prémio':'O teu prémio'}</span><span class="chip">${full?'Diz à '+esc(owner)+' qual queres':`Ao ${d.need}.º carimbo, escolhe 1`}</span></div>
   <div class="prizes anim">
-    <div class="pz"><i>${I.jar}</i><span><b>Hidratação profunda</b>Truss</span></div>
-    <div class="pz"><i>${I.rbrush}</i><span><b>Escova</b>grátis</span></div>
-    <div class="pz"><i>${I.pct}</i><span><b>15% desconto</b>serviços de 100&nbsp;€ ou mais</span></div></div>
+    <div class="pz"><img class="ph" src="premio-hidratacao.jpg" width="480" height="360" alt=""><span><b>Hidratação profunda</b>Truss</span></div>
+    <div class="pz"><img class="ph" src="premio-escova.jpg" width="480" height="360" alt=""><span><b>Escova</b>grátis</span></div>
+    <div class="pz"><img class="ph" src="premio-desconto.jpg" width="480" height="360" alt=""><span><b>15% desconto</b>serviços de 100&nbsp;€ ou mais</span></div></div>
   <div class="sec-h anim"><span class="st">${I.crown}O teu estatuto</span></div>
   <div class="status anim${vip?' on':''}">
     <div class="s-top"><div class="s-ic">${I.crown}</div>
