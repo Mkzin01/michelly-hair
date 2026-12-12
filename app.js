@@ -311,8 +311,11 @@ function voucherLink(v) {
 }
 
 /* ---------- mensagens ---------- */
+// Primeira mensagem do cartão: ainda sem prémios e no máximo 1 carimbo/1 visita paga
+const isFirstCard = c => !c.prize && !c.rewards && c.stamps <= 1 && paid(c).length <= 1;
 const MSG = {
-  card: c => `Olá ${first(c)}! O teu cartão ${S().salon}: ${c.prize ? `tens ${prizeTxt(c.prize)} à tua espera!${c.stamps ? ` E já tens ${c.stamps}/${S().need} carimbos para o próximo.` : ''}` : `${Math.min(c.stamps, S().need)}/${S().need} carimbos. ${falta(missing(c), 'visita', 'visitas')} para o teu prémio à escolha.`}\n\nVê aqui o teu cartão:\n${cardLink(c)}${sig()}`,
+  welcome: c => `Olá ${first(c)}! Bem-vinda ao cartão de fidelização ${S().salon}.${c.stamps ? ' Já ganhaste o teu 1.º carimbo!' : ''}\n\nFunciona assim: cada visita de ${S().minValue} € ou mais vale 1 carimbo. Ao ${S().need}.º carimbo escolhes um prémio: ${REWARD_TXT}.\n\nVê aqui o teu cartão:\n${cardLink(c)}${sig()}`,
+  card: c => isFirstCard(c) ? MSG.welcome(c) : `Olá ${first(c)}! O teu cartão ${S().salon}: ${c.prize ? `tens ${prizeTxt(c.prize)} à tua espera!${c.stamps ? ` E já tens ${c.stamps}/${S().need} carimbos para o próximo.` : ''}` : `${Math.min(c.stamps, S().need)}/${S().need} carimbos. ${falta(missing(c), 'visita', 'visitas')} para o teu prémio à escolha.`}\n\nVê aqui o teu cartão:\n${cardLink(c)}${sig()}`,
   recall: (c, st) => `Olá ${first(c)}! Já passaram ${weeksTxt(st.since)} desde ${(CATS[st.lv.cat] || CATS.outro).desde}. ${missingTxt(c)} Queres que te reserve um horário esta semana?${sig()}`,
   bday: c => `Feliz aniversário, ${first(c)}! Este mês é teu: tens ${S().bdayGift} até ao fim de ${MONTHS[today().getMonth()]}. Queres que te marque um horário para te mimares?${sig()}`,
   lost: (c, st) => `Olá ${first(c)}, tenho saudades tuas! Já não te vejo há ${plural(Math.max(3, Math.floor(st.since / 30)), 'mês', 'meses')}. Para voltares, guardei-te ${S().lostOffer}. Queres que te reserve um horário?${sig()}`,
@@ -903,7 +906,7 @@ function viewMore() {
     <button class="btn block" data-act="logout">Sair da conta neste dispositivo</button>
     <button class="btn danger block" data-act="wipe">Apagar todos os dados (também na conta)</button>
   </div></div>
-  <p class="tiny mut center" style="margin:24px 0 8px">${esc(s.salon)} · fidelização · os dados ficam na tua conta e só tu os vês · versão 15</p>`;
+  <p class="tiny mut center" style="margin:24px 0 8px">${esc(s.salon)} · fidelização · os dados ficam na tua conta e só tu os vês · versão 16</p>`;
 }
 
 /* ---------- folha (bottom sheet) ---------- */
