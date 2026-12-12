@@ -21,7 +21,7 @@ const CATS = {
 
 const DEFAULTS = {
   salon: 'Michelly Hair', owner: 'Michelly', phone: '', instagram: '', review: '', baseUrl: '',
-  goal: 3000, minValue: 30, need: 5, vipAt: 10,
+  goal: 3000, minValue: 50, need: 5, vipAt: 10,
   bdayGift: 'um tratamento a metade do preço',
   lostOffer: '10% de desconto no próximo serviço',
   pinHash: '',
@@ -65,6 +65,7 @@ function toast(msg) {
 }
 
 /* ---------- dados ---------- */
+var NEEDS_SAVE = false; // dados mudados por uma atualização das regras: guardar na conta
 let DB = loadDB();
 function loadDB() {
   let d; try { d = JSON.parse(localStorage.getItem(LS_KEY)); } catch (e) { /* vazio */ }
@@ -72,7 +73,7 @@ function loadDB() {
   d.settings = Object.assign({}, DEFAULTS, d.settings || {});
   d.clients = d.clients || [];
   d.vouchers = d.vouchers || [];
-  if (d.settings.rulesV !== 2) { if (d.settings.minValue === 25) d.settings.minValue = 30; d.settings.rulesV = 2; }
+  if ((d.settings.rulesV || 0) < 3) { if ([25, 30].includes(Number(d.settings.minValue))) d.settings.minValue = 50; d.settings.rulesV = 3; NEEDS_SAVE = true; }
   d.clients.forEach(c => { c.visits = (c.visits || []).sort((x, y) => x.date.localeCompare(y.date) || (x.t || 0) - (y.t || 0)); });
   return d;
 }
@@ -356,7 +357,7 @@ async function start(fresh) {
   root.innerHTML = `<div class="lock">${logoFull(220)}<p class="caps mut" style="margin-top:14px">A carregar as clientes…</p></div>`;
   await Promise.race([reconcile(), new Promise(r => setTimeout(r, 8000))]);
   if (!AUTH) return renderLogin('A sessão terminou. Entra outra vez.');
-  if (DB.clients.some(c => !c.key || c.stamps >= S().need || c.name !== nameCase(c.name))) save();
+  if (NEEDS_SAVE || DB.clients.some(c => !c.key || c.stamps >= S().need || c.name !== nameCase(c.name))) { NEEDS_SAVE = false; save(); }
   if (!S().pinHash) return renderSetup();
   if (sessionStorage.getItem(SS_KEY) === '1') return renderApp();
   renderLock();
@@ -902,7 +903,7 @@ function viewMore() {
     <button class="btn block" data-act="logout">Sair da conta neste dispositivo</button>
     <button class="btn danger block" data-act="wipe">Apagar todos os dados (também na conta)</button>
   </div></div>
-  <p class="tiny mut center" style="margin:24px 0 8px">${esc(s.salon)} · fidelização · os dados ficam na tua conta e só tu os vês · versão 14</p>`;
+  <p class="tiny mut center" style="margin:24px 0 8px">${esc(s.salon)} · fidelização · os dados ficam na tua conta e só tu os vês · versão 15</p>`;
 }
 
 /* ---------- folha (bottom sheet) ---------- */
