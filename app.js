@@ -1,6 +1,7 @@
 /* Michelly Hair — Painel da cabeleireira
-   Tudo corre no telemóvel: os dados ficam guardados neste dispositivo (localStorage),
-   protegidos por PIN. Nada é enviado para nenhum servidor. */
+   Os dados ficam na conta da Michelly no Supabase (só ela os pode ler, por regras de acesso
+   na base de dados) e com uma cópia neste dispositivo para funcionar sem rede.
+   O PIN protege o painel quando o telemóvel fica pousado. */
 'use strict';
 
 const LS_KEY = 'mh_salao_v1';
@@ -78,7 +79,121 @@ function loadDB() {
 function save() {
   try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
   catch (e) { alert('Não foi possível guardar. O armazenamento do telemóvel pode estar cheio.'); }
+  markDirty();
 }
+
+/* ---------- nuvem (Supabase): login e sincronização ---------- */
+const SB_URL = 'https://wdatrcpencnctnyavmcs.supabase.co';
+const SB_KEY = 'sb_publishable_qAs5OqfFMHQty2x8SVVCOw_7h_PyKM2'; // chave pública: os dados estão protegidos pelas regras RLS
+const AUTH_KEY = 'mh_auth', SYNC_KEY = 'mh_sync', EMAIL_KEY = 'mh_email';
+const readJ = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+function hasData(d) { return !!(d.clients.length || d.vouchers.length || d.settings.pinHash); }
+const freshSync = () => ({ rev: null, dirty: false, mod: null, at: null, uid: null });
+let AUTH = readJ(AUTH_KEY);
+let SYNC = readJ(SYNC_KEY) || Object.assign(freshSync(), hasData(DB) ? { dirty: true, mod: new Date().toISOString() } : {});
+let syncErr = '';
+const saveSync = () => localStorage.setItem(SYNC_KEY, JSON.stringify(SYNC));
+const jwt = t => { try { return JSON.parse(decodeURIComponent(escape(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))))); } catch (e) { return {}; } };
+function setAuth(x) {
+  if (!x) { AUTH = null; localStorage.removeItem(AUTH_KEY); return; }
+  const p = jwt(x.access_token);
+  AUTH = { access_token: x.access_token, refresh_token: x.refresh_token, expires_at: Number(x.expires_at) || p.exp || Math.floor(Date.now() / 1000) + 3600, id: p.sub, email: p.email || (AUTH && AUTH.email) || '' };
+  localStorage.setItem(AUTH_KEY, JSON.stringify(AUTH));
+}
+class AuthGone extends Error {}
+let refreshing = null;
+async function token(force) {
+  if (!AUTH) throw new AuthGone();
+  if (!force && AUTH.expires_at * 1000 - 60000 > Date.now()) return AUTH.access_token;
+  if (!refreshing) refreshing = (async () => {
+    try { setAuth(await sb('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: AUTH.refresh_token }, auth: false })); }
+    catch (e) { if (e.status >= 400 && e.status < 500) { setAuth(null); throw new AuthGone(); } throw e; }
+    finally { refreshing = null; }
+  })();
+  await refreshing;
+  return AUTH.access_token;
+}
+async function sb(path, { method = 'GET', body, auth = true, prefer, retry = true } = {}) {
+  const h = { apikey: SB_KEY, 'Content-Type': 'application/json' };
+  if (auth) h.Authorization = 'Bearer ' + await token();
+  if (prefer) h.Prefer = prefer;
+  const r = await fetch(SB_URL + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
+  if (r.status === 401 && auth && retry) { await token(true); return sb(path, { method, body, auth, prefer, retry: false }); }
+  const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { /* não é JSON */ }
+  if (!r.ok) {
+    const e = new Error((j && (j.msg || j.message || j.error_description || j.error)) || 'Erro ' + r.status);
+    e.status = r.status; e.code = j && (j.error_code || j.code); throw e;
+  }
+  return j;
+}
+const rowUrl = () => '/rest/v1/salao?user_id=eq.' + AUTH.id;
+async function cloudGet() { const rows = await sb(rowUrl() + '&select=data,updated_at'); return (rows && rows[0]) || null; }
+function adopt(row) {
+  localStorage.setItem(LS_KEY, JSON.stringify(row.data)); DB = loadDB();
+  Object.assign(SYNC, { rev: row.updated_at, dirty: false, mod: null, at: new Date().toISOString() }); saveSync();
+}
+let pushT = 0, pushing = false;
+function markDirty() {
+  SYNC.dirty = true; SYNC.mod = new Date().toISOString(); saveSync();
+  clearTimeout(pushT); pushT = setTimeout(push, 900); syncBadge();
+}
+async function push() {
+  clearTimeout(pushT);
+  if (!AUTH || !SYNC.dirty) return;
+  if (pushing) { pushT = setTimeout(push, 900); return; }
+  pushing = true; const mod = SYNC.mod; let conflict = false;
+  try {
+    const body = { data: DB, updated_at: new Date().toISOString() };
+    const rows = SYNC.rev
+      ? await sb(rowUrl() + '&updated_at=eq.' + encodeURIComponent(SYNC.rev), { method: 'PATCH', body, prefer: 'return=representation' })
+      : await sb('/rest/v1/salao?on_conflict=user_id', { method: 'POST', body: Object.assign(body, { user_id: AUTH.id }), prefer: 'resolution=merge-duplicates,return=representation' });
+    if (!rows || !rows.length) conflict = true; // a conta mudou noutro dispositivo entretanto
+    else {
+      Object.assign(SYNC, { rev: rows[0].updated_at, at: new Date().toISOString(), dirty: SYNC.mod !== mod }); saveSync(); syncErr = '';
+      if (SYNC.dirty) pushT = setTimeout(push, 900);
+    }
+  } catch (e) { syncFail(e); }
+  pushing = false;
+  if (conflict) await refreshFromCloud();
+  syncBadge();
+}
+function syncFail(e) {
+  if (e instanceof AuthGone) { if (!$('#loginf')) renderLogin('A sessão terminou. Entra outra vez: as alterações deste telemóvel não se perdem.'); return; }
+  syncErr = e instanceof TypeError ? '' : (e.message || 'erro');
+  syncBadge();
+}
+/* junta este dispositivo com a conta; devolve true se os dados locais foram substituídos pelos da conta */
+async function reconcile() {
+  if (!AUTH) return false;
+  let row; try { row = await cloudGet(); } catch (e) { syncFail(e); return false; }
+  if (!row) { if (hasData(DB)) { SYNC.dirty = true; SYNC.rev = null; saveSync(); await push(); } return false; }
+  if (row.updated_at === SYNC.rev) { if (SYNC.dirty) await push(); return false; }
+  if (!SYNC.dirty || !hasData(DB)) { adopt(row); return true; }
+  if (!SYNC.rev) { // primeira vez neste dispositivo e há dados dos dois lados
+    const n = ((row.data && row.data.clients) || []).length;
+    if (confirm(`A tua conta já tem ${plural(n, 'cliente', 'clientes')} e este dispositivo tem ${plural(DB.clients.length, 'cliente', 'clientes')}.\n\nOK: usar as da conta (as deste dispositivo ficam guardadas num ficheiro de cópia).\nCancelar: substituir a conta pelas deste dispositivo.`)) {
+      download(`michelly-hair-copia-dispositivo-${iso(today())}.json`, { app: 'mh-fidelizacao', v: 1, data: DB });
+      adopt(row); return true;
+    }
+  } else if (new Date(row.updated_at) > new Date(SYNC.mod)) {
+    adopt(row); toast('Atualizado com as alterações feitas noutro dispositivo.'); return true;
+  }
+  SYNC.rev = row.updated_at; saveSync(); await push(); return false;
+}
+async function refreshFromCloud() {
+  if (await reconcile() && $('#view')) { closeSheet(true); if (UI.client && !byId(UI.client)) UI.client = null; renderApp(); }
+}
+function syncTxt() {
+  if (!AUTH) return '';
+  if (SYNC.dirty) {
+    if (!navigator.onLine) return 'Sem rede: as alterações ficam neste dispositivo e vão para a conta quando houver rede.';
+    return syncErr ? `Ainda não foi possível guardar na conta (${syncErr}). Os dados estão seguros neste dispositivo.` : 'A guardar na conta…';
+  }
+  if (SYNC.at) { const d = new Date(SYNC.at); return `✓ Tudo guardado na conta · ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+  return '✓ Tudo guardado na conta.';
+}
+function syncBadge() { const el = $('#syncst'); if (el) { el.textContent = syncTxt(); el.classList.toggle('mut', !SYNC.dirty); } }
+addEventListener('online', () => push());
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 const S = () => DB.settings;
@@ -208,15 +323,46 @@ async function hashPin(p) {
 const UI = { tab: 'hoje', client: null, q: '' };
 const root = $('#root');
 function boot() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.has('access_token') || h.has('error_description')) history.replaceState(null, '', location.pathname + location.search);
+  if (h.get('access_token') && /^(invite|recovery|signup|magiclink)$/.test(h.get('type') || '')) {
+    setAuth({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_at: h.get('expires_at') });
+    return renderSetPassword(h.get('type'));
+  }
+  if (h.get('error_description')) return renderLogin('O link do email já não é válido. Carrega em "Esqueci-me da palavra-passe" para receberes um novo.');
+  if (!AUTH) return renderLogin();
+  start();
+}
+async function start(fresh) {
+  if (SYNC.uid && SYNC.uid !== AUTH.id) { localStorage.removeItem(LS_KEY); DB = loadDB(); SYNC = freshSync(); }
+  SYNC.uid = AUTH.id; saveSync();
+  if (fresh) sessionStorage.setItem(SS_KEY, '1');
+  root.innerHTML = `<div class="lock">${logoFull(220)}<p class="caps mut" style="margin-top:14px">A carregar as clientes…</p></div>`;
+  await Promise.race([reconcile(), new Promise(r => setTimeout(r, 8000))]);
+  if (!AUTH) return renderLogin('A sessão terminou. Entra outra vez.');
   if (!S().pinHash) return renderSetup();
   if (sessionStorage.getItem(SS_KEY) === '1') return renderApp();
   renderLock();
 }
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) hiddenAt = Date.now();
-  else if (hiddenAt && Date.now() - hiddenAt > LOCK_AFTER_MS && S().pinHash) { sessionStorage.removeItem(SS_KEY); closeSheet(); renderLock(); }
+  if (document.hidden) { hiddenAt = Date.now(); push(); return; }
+  if (!AUTH) return;
+  if (hiddenAt && Date.now() - hiddenAt > LOCK_AFTER_MS && S().pinHash) { sessionStorage.removeItem(SS_KEY); closeSheet(); renderLock(); }
+  if ($('#view') || $('#lockf')) refreshFromCloud();
 });
+
+const loginErr = e => e instanceof TypeError ? 'Sem ligação à internet. Tenta de novo.'
+  : e.code === 'invalid_credentials' || e.status === 400 && /invalid/i.test(e.message) ? 'Email ou palavra-passe errados.'
+  : e.code === 'email_not_confirmed' ? 'Ainda não confirmaste o email. Abre o email que recebeste do Supabase.'
+  : e.status === 429 || e.code === 'over_email_send_rate_limit' ? 'Demasiados pedidos. Espera uns minutos e tenta de novo.'
+  : e.code === 'weak_password' ? 'Palavra-passe demasiado fraca. Usa pelo menos 8 caracteres, com letras e números.'
+  : e.code === 'same_password' ? 'A nova palavra-passe tem de ser diferente da anterior.'
+  : 'Não foi possível: ' + e.message;
+async function signIn(email, password) {
+  setAuth(await sb('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password }, auth: false }));
+  localStorage.setItem(EMAIL_KEY, email);
+}
 
 const logo = (size = 40) => `<img class="logo-img" src="mono.jpg" width="${size}" height="${size}" alt="MH">`;
 const logoFull = (w = 240) => `<img class="logo-img" src="logo.jpg" width="${w}" height="${Math.round(w * .818)}" alt="Michelly Hair" style="margin:0 auto">`;
@@ -240,6 +386,70 @@ const ICON = {
   calendar: P('<rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M4 9.5h16M8.5 3.5v4M15.5 3.5v4"/>'),
 };
 
+function renderLogin(msg = '') {
+  closeSheet(true);
+  root.innerHTML = `
+  <div class="lock">
+    ${logoFull(240)}
+    <p class="caps mut" style="margin-top:6px">Painel do salão</p>
+    <form id="loginf" style="width:100%;text-align:left;margin-top:14px">
+      <label class="f"><span>Email</span><input class="in" name="email" type="email" autocomplete="username" required value="${esc(localStorage.getItem(EMAIL_KEY) || '')}"></label>
+      <label class="f"><span>Palavra-passe</span><input class="in" name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn primary block" style="margin-top:22px">Entrar</button>
+      <button type="button" class="btn ghost block" id="forgot" style="margin-top:6px">Esqueci-me da palavra-passe</button>
+      <p id="lockmsg" class="small mut center" style="margin-top:12px;min-height:20px">${esc(msg)}</p>
+    </form>
+    <p class="tiny mut" style="margin-top:10px">As clientes ficam guardadas na tua conta e aparecem em qualquer telemóvel ou computador onde entres.</p>
+  </div>`;
+  const f = $('#loginf'), m = $('#lockmsg'), b = $('button.primary', f);
+  setTimeout(() => (f.email.value ? f.password : f.email).focus(), 50);
+  f.onsubmit = async e => {
+    e.preventDefault(); b.disabled = true; b.textContent = 'A entrar…'; m.textContent = '';
+    try { await signIn(f.email.value.trim(), f.password.value); start(true); }
+    catch (err) { m.textContent = loginErr(err); b.disabled = false; b.textContent = 'Entrar'; f.password.value = ''; }
+  };
+  $('#forgot').onclick = async () => {
+    const email = f.email.value.trim();
+    if (!f.email.checkValidity() || !email) { m.textContent = 'Escreve primeiro o teu email.'; return f.email.focus(); }
+    try {
+      await sb('/auth/v1/recover?redirect_to=' + encodeURIComponent(location.href.split('#')[0].split('?')[0]), { method: 'POST', body: { email }, auth: false });
+      m.textContent = 'Enviámos um email com um link para escolheres uma nova palavra-passe. Vê também no spam.';
+    } catch (err) { m.textContent = loginErr(err); }
+  };
+}
+
+function renderSetPassword(type) {
+  const rec = type === 'recovery';
+  root.innerHTML = `
+  <div class="lock" style="justify-content:flex-start;padding-top:48px">
+    ${logoFull(220)}
+    <div class="ornament" style="width:100%"><span class="caps">${rec ? 'Nova palavra-passe' : 'Bem-vinda'}</span></div>
+    <p class="lead" style="margin:0 auto">${rec ? 'Escolhe uma nova palavra-passe para entrares no painel.' : 'Escolhe a palavra-passe que vais usar para entrar no painel, em qualquer telemóvel ou computador.'}</p>
+    <form id="pwf" style="width:100%;text-align:left;margin-top:10px">
+      <p class="small mut" style="margin-top:8px">Conta: <b>${esc(AUTH.email)}</b></p>
+      <label class="f"><span>Palavra-passe (mínimo 8 caracteres)</span><input class="in" name="p1" type="password" minlength="8" required autocomplete="new-password"></label>
+      <label class="f"><span>Repetir palavra-passe</span><input class="in" name="p2" type="password" minlength="8" required autocomplete="new-password"></label>
+      <button class="btn primary block" style="margin-top:22px">Guardar e entrar</button>
+      <p id="lockmsg" class="small mut center" style="margin-top:12px;min-height:20px"></p>
+    </form>
+  </div>`;
+  const f = $('#pwf'), m = $('#lockmsg'), b = $('button.primary', f);
+  f.onsubmit = async e => {
+    e.preventDefault();
+    if (f.p1.value !== f.p2.value) { m.textContent = 'As palavras-passe não coincidem.'; return; }
+    b.disabled = true; m.textContent = '';
+    try {
+      await sb('/auth/v1/user', { method: 'PUT', body: { password: f.p1.value } });
+      if (AUTH.email) localStorage.setItem(EMAIL_KEY, AUTH.email);
+      start(true);
+    } catch (err) {
+      b.disabled = false;
+      if (err instanceof AuthGone || err.status === 401 || err.status === 403) return renderLogin('O link do email expirou. Carrega em "Esqueci-me da palavra-passe" para receberes um novo.');
+      m.textContent = loginErr(err);
+    }
+  };
+}
+
 function renderSetup() {
   root.innerHTML = `
   <div class="lock" style="justify-content:flex-start;padding-top:48px">
@@ -255,7 +465,7 @@ function renderSetup() {
         <label class="f"><span>PIN (4 a 6 números)</span><input class="in" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" required autocomplete="new-password"></label>
         <label class="f"><span>Repetir PIN</span><input class="in" name="pin2" type="password" inputmode="numeric" pattern="[0-9]{4,6}" required autocomplete="new-password"></label>
       </div>
-      <p class="note">Os dados das clientes ficam guardados <b>só neste telemóvel</b> e protegidos por este PIN. Faz uma cópia de segurança de vez em quando (em <b>Mais</b>).</p>
+      <p class="note">As clientes ficam guardadas <b>na tua conta</b> e só tu as vês. O PIN fecha o painel quando deixas o telemóvel pousado.</p>
       <button class="btn primary block" style="margin-top:26px">Começar</button>
     </form>
   </div>`;
@@ -279,8 +489,23 @@ function renderLock() {
       <button class="btn primary block" style="margin-top:22px">Entrar</button>
       <p id="lockmsg" class="small mut" style="margin-top:12px;min-height:20px"></p>
     </form>
+    <button type="button" class="btn ghost block" id="forgotpin">Esqueci-me do PIN</button>
   </div>`;
   const pin = $('#pin'); setTimeout(() => pin.focus(), 50);
+  $('#forgotpin').onclick = () => {
+    $('#forgotpin').remove();
+    $('#lockf').outerHTML = `<form id="pwunlock" style="width:100%;text-align:left">
+      <p class="small mut center" style="margin-top:18px">Entra com a palavra-passe da conta <b>${esc(AUTH.email)}</b> e depois escolhe um PIN novo.</p>
+      <label class="f"><span>Palavra-passe</span><input class="in" name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn primary block" style="margin-top:18px">Entrar</button>
+      <p id="lockmsg" class="small mut center" style="margin-top:12px;min-height:20px"></p></form>`;
+    const f = $('#pwunlock'); f.password.focus();
+    f.onsubmit = async e => {
+      e.preventDefault();
+      try { await signIn(AUTH.email, f.password.value); sessionStorage.setItem(SS_KEY, '1'); renderApp(); ACT.newPin(); }
+      catch (err) { $('#lockmsg').textContent = loginErr(err); f.password.value = ''; }
+    };
+  };
   $('#lockf').onsubmit = async e => {
     e.preventDefault();
     if (Date.now() < blockedUntil) return ($('#lockmsg').textContent = 'Demasiadas tentativas. Espera 30 segundos.');
@@ -649,15 +874,18 @@ function viewMore() {
     <button class="btn primary block" style="margin-top:24px">Guardar definições</button>
   </form>
 
-  <h2>Segurança e cópias</h2>
+  <h2>Conta e cópias</h2>
   <div class="card"><div class="stack">
-    <p class="small mut">Os dados estão guardados só neste telemóvel. ${DB.lastBackup ? `Última cópia: ${fmtDY(DB.lastBackup)}.` : 'Ainda não fizeste nenhuma cópia.'} Guarda o ficheiro no Google Drive, iCloud ou envia-o para ti por email.</p>
+    <p class="small mut">Entraste como <b>${esc(AUTH ? AUTH.email : '')}</b>. As clientes ficam guardadas na tua conta e aparecem em qualquer telemóvel ou computador onde entres.</p>
+    <p class="small${SYNC.dirty ? '' : ' mut'}" id="syncst">${esc(syncTxt())}</p>
+    <p class="small mut">${DB.lastBackup ? `Última cópia em ficheiro: ${fmtDY(DB.lastBackup)}.` : 'Ainda não fizeste nenhuma cópia em ficheiro.'} Uma cópia extra de vez em quando (Google Drive, iCloud ou email) nunca faz mal.</p>
     <button class="btn block" data-act="backup">Fazer cópia de segurança</button>
     <label class="btn block" style="cursor:pointer">Restaurar cópia<input type="file" id="restore" accept="application/json,.json" hidden></label>
     <button class="btn block" data-act="changePin">Mudar PIN</button>
-    <button class="btn danger block" data-act="wipe">Apagar todos os dados deste telemóvel</button>
+    <button class="btn block" data-act="logout">Sair da conta neste dispositivo</button>
+    <button class="btn danger block" data-act="wipe">Apagar todos os dados (também na conta)</button>
   </div></div>
-  <p class="tiny mut center" style="margin:24px 0 8px">${esc(s.salon)} · fidelização · os dados nunca saem deste telemóvel, exceto as mensagens que envias.</p>`;
+  <p class="tiny mut center" style="margin:24px 0 8px">${esc(s.salon)} · fidelização · os dados ficam na tua conta e só tu os vês.</p>`;
 }
 
 /* ---------- folha (bottom sheet) ---------- */
@@ -1015,10 +1243,31 @@ const ACT = {
       };
     });
   },
+  newPin() {
+    openSheet(`<p class="title">Escolhe um PIN novo</p><form id="npf">
+      <label class="f"><span>Novo PIN (4 a 6 números)</span><input class="in" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" required></label>
+      <label class="f"><span>Repetir PIN</span><input class="in" name="pin2" type="password" inputmode="numeric" pattern="[0-9]{4,6}" required></label>
+      <div class="foot"><button class="btn primary block">Guardar</button><button type="button" class="btn ghost block" data-close>Agora não</button></div></form>`, sh => {
+      $('#npf', sh).onsubmit = async e => {
+        e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+        if (f.pin !== f.pin2) return toast('Os PIN não coincidem.');
+        S().pinHash = await hashPin(f.pin); save(); closeSheet(); toast('PIN alterado.');
+      };
+    });
+  },
+  async logout() {
+    if (SYNC.dirty) {
+      await push();
+      if (SYNC.dirty && !confirm('Há alterações que ainda não chegaram à conta (falta de rede?). Se saíres agora, perdes essas alterações. Sair mesmo assim?')) return;
+    } else if (!confirm('Sair da conta neste dispositivo? As clientes continuam guardadas na conta.')) return;
+    try { await sb('/auth/v1/logout', { method: 'POST' }); } catch (e) { /* sai na mesma */ }
+    setAuth(null); localStorage.removeItem(LS_KEY); localStorage.removeItem(SYNC_KEY); sessionStorage.removeItem(SS_KEY);
+    DB = loadDB(); SYNC = freshSync(); UI.tab = 'hoje'; UI.client = null; renderLogin();
+  },
   wipe() {
-    if (!confirm('Apagar TODAS as clientes, vales e definições deste telemóvel? Faz uma cópia de segurança antes. Isto não se pode desfazer.')) return;
+    if (!confirm('Apagar TODAS as clientes, vales e definições, neste dispositivo e na conta? Faz uma cópia de segurança antes. Isto não se pode desfazer.')) return;
     if (prompt('Escreve APAGAR para confirmar') !== 'APAGAR') return;
-    localStorage.removeItem(LS_KEY); sessionStorage.removeItem(SS_KEY); DB = loadDB(); boot();
+    localStorage.removeItem(LS_KEY); sessionStorage.removeItem(SS_KEY); DB = loadDB(); save(); renderSetup();
   },
 };
 
@@ -1053,8 +1302,8 @@ document.addEventListener('change', e => {
     file.text().then(t => {
       const j = JSON.parse(t); const d = j.data || j;
       if (!d.clients || !d.settings) throw new Error('formato');
-      if (!confirm(`Restaurar a cópia com ${d.clients.length} clientes? Os dados atuais deste telemóvel são substituídos.`)) return;
-      localStorage.setItem(LS_KEY, JSON.stringify(d)); DB = loadDB(); renderApp(); toast('Cópia restaurada.');
+      if (!confirm(`Restaurar a cópia com ${d.clients.length} clientes? Os dados atuais são substituídos, também na conta.`)) return;
+      localStorage.setItem(LS_KEY, JSON.stringify(d)); DB = loadDB(); save(); renderApp(); toast('Cópia restaurada.');
     }).catch(() => toast('Este ficheiro não é uma cópia válida.'));
   }
 });
