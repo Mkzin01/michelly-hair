@@ -15,7 +15,7 @@
 <title>Cartão Michelly Hair</title>
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <style>
   .wrap{max-width:460px;margin:0 auto;padding:calc(16px + var(--safe-t)) 18px calc(40px + var(--safe-b))}
   .masthead{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
@@ -51,17 +51,53 @@
   .pass .fields{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:8px;margin-top:16px}
   .pass .fields .v{font-family:var(--round);font-size:17px;font-weight:600;margin-top:2px;letter-spacing:-.01em}
 
-  .hero{margin:22px 4px 0;text-align:center}
-  .hero .big{font-weight:700;font-size:23px;line-height:1.2;letter-spacing:-.02em}
-  .hero .big em{font-family:var(--serif);font-style:italic;font-weight:500;color:var(--gold-d)}
-  .hero .sm{color:var(--label2);font-size:14px;margin-top:6px}
+  .goal{display:flex;gap:14px;align-items:center;margin-top:16px;background:var(--card);border-radius:20px;padding:16px;box-shadow:var(--shadow)}
+  .goal .gi{flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(150deg,#f3e3c0,#d9b97c);color:#5e4518}
+  .goal .gi svg.i{width:27px;height:27px;stroke-width:1.8}
+  .goal.full .gi{animation:wiggle 1.6s ease-in-out 1s infinite}
+  @keyframes wiggle{0%,100%{transform:rotate(0)}10%{transform:rotate(-10deg)}20%{transform:rotate(9deg)}30%{transform:rotate(-6deg)}40%{transform:rotate(0)}}
+  .goal .big{font-weight:700;font-size:17px;line-height:1.25;letter-spacing:-.015em}
+  .goal .big em{font-family:var(--serif);font-style:italic;font-weight:500;font-size:19px;color:var(--gold-d)}
+  .goal .sm{color:var(--label2);font-size:13.5px;margin-top:3px;line-height:1.35}
+  .vipnote{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--label2);padding:0 6px}
+  .vipnote .dots{display:flex;gap:2px;flex:none}.vipnote .dots i{width:5px;height:5px;border-radius:50%;background:var(--fill)}.vipnote .dots i.on{background:var(--gold)}
+
+  .quick-c{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:22px}
+  .qa{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12.5px;font-weight:500;color:var(--label);text-decoration:none;background:none;border:0;cursor:pointer;padding:0}
+  .qa i{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;background:var(--card);box-shadow:var(--shadow);transition:transform .25s var(--spring);color:var(--label)}
+  .qa:active i{transform:scale(.88)}
+  .qa svg.i{width:26px;height:26px}
+  .qa.wa i{background:#25d366;color:#fff;box-shadow:0 6px 16px rgba(37,211,102,.3)}
+  .qa.ig i{background:radial-gradient(circle at 30% 107%,#fdf497 0%,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285aeb 90%);color:#fff;box-shadow:0 6px 16px rgba(214,36,159,.25)}
+  .qa svg.fill{fill:currentColor;stroke:none}
+
+  .appt{background:var(--card);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+  .appt .top-a{display:flex;gap:14px;align-items:center;padding:16px}
+  .appt .when{font-size:13px;font-weight:600;color:#e0352b;text-transform:uppercase;letter-spacing:.04em}
+  .appt .acts{display:grid;grid-template-columns:1fr 1fr;border-top:.5px solid var(--sep)}
+  .appt .acts a,.appt .acts button{display:flex;align-items:center;justify-content:center;gap:7px;padding:13px 6px;font-size:15px;font-weight:600;color:var(--gold-d);background:none;border:0;text-decoration:none;cursor:pointer;font-family:inherit}
+  .appt .acts>*+*{border-left:.5px solid var(--sep)}
+  .appt .acts svg.i{width:19px;height:19px}
+
+  .feat{display:flex;gap:14px;align-items:flex-start}
+  .feat h3{font-size:17px;font-weight:700;letter-spacing:-.015em}
+  .feat p{font-size:14.5px;color:var(--label2);margin-top:3px;line-height:1.4}
+  .feat p b{color:var(--label);font-weight:600}
+  .hist li{gap:12px}
+  .hist .hi{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--fill2);color:var(--label2)}
+  .hist .hi svg.i{width:19px;height:19px}
+  .hist .hi.gold{background:var(--gold-t);color:var(--gold-d)}
+  .hist .ht{flex:1;min-width:0}
+  .hist .ht small{display:block;color:var(--label2);font-size:13px;margin-top:1px}
+  .privacy{display:flex;gap:10px;align-items:flex-start;text-align:left;margin-top:26px;padding:14px;border-radius:16px;background:var(--fill2)}
+  .privacy svg.i{flex:none;width:20px;height:20px;color:var(--label2);margin-top:1px}
 
   .cal{display:flex;gap:14px;align-items:center}
   .cal .ic{flex:none;width:58px;border-radius:13px;overflow:hidden;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.1);text-align:center}
   .cal .ic b{display:block;background:#ff3b30;color:#fff;font-size:11px;font-weight:700;letter-spacing:.06em;padding:3px 0;text-transform:uppercase}
   .cal .ic span{display:block;font-family:var(--round);font-size:26px;font-weight:600;padding:3px 0 5px;color:var(--label)}
-  .tile{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center}
-  .tile svg.i{width:24px;height:24px}
+  .tile{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center}
+  .tile svg.i{width:25px;height:25px}
   .code{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;background:var(--card2);border-radius:12px;padding:10px 10px 10px 16px}
   .code b{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:19px;letter-spacing:.14em;font-weight:600}
   .btns{display:grid;gap:10px;margin-top:20px}
@@ -102,13 +138,36 @@ const app=document.getElementById('app');
 const P=d=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const I={
   cal:P('<rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M4 9.5h16M8.5 3.5v4M15.5 3.5v4"/>'),
-  ig:P('<rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.8" cy="7.2" r=".6"/>'),
-  home:P('<path d="M12 4v11M7.5 8.5L12 4l4.5 4.5"/><path d="M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/>'),
+  ig:`<svg class="i fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.8.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 3.9 3.9 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 4.8a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4zm5.2-9.6a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg>`,
+  spark:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width:46%;height:46%;stroke-width:1.6"><path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z" fill="currentColor"/></svg>',
+  share:P('<path d="M12 3.5v11M8 7.5l4-4 4 4"/><path d="M8.5 10.5H7A1.5 1.5 0 0 0 5.5 12v7A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-1.5"/>'),
+  plusCal:P('<rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 9.5h16M8.5 3.5v4M15.5 3.5v4M12 12.5v4.5M9.8 14.8h4.4"/>'),
+  chat:P('<path d="M5 18.5V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H8.5z"/><path d="M9 9.5h6M9 12.5h4"/>'),
+  heart:P('<path d="M12 19.5s-7.5-4.4-7.5-10A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.5c0 5.6-7.5 10-7.5 10z"/>'),
+  scissors:P('<circle cx="6.5" cy="17" r="2.5"/><circle cx="17.5" cy="17" r="2.5"/><path d="M8.3 15.3L18 4.5M15.7 15.3L6 4.5"/>'),
+  drop:P('<path d="M12 3.5s6 6.4 6 10.8a6 6 0 0 1-12 0C6 9.9 12 3.5 12 3.5z"/><path d="M9 14.5a3 3 0 0 0 3 3"/>'),
+  brush:P('<path d="M14.5 4.5l5 5-7.8 7.8-5-5z"/><path d="M6.7 12.3c-2 .4-2.9 2-3.2 4.2-.2 1.4-.6 2.3-1 3 2.8 0 6.2-.4 7.7-2.7"/>'),
+  wave:P('<path d="M7 3.5c-2 3 2 5.5 0 8.5s2 5.5 0 8.5M12 3.5c-2 3 2 5.5 0 8.5s2 5.5 0 8.5M17 3.5c-2 3 2 5.5 0 8.5s2 5.5 0 8.5"/>'),
+  sparkle:P('<path d="M10 4c.5 3.6 1.9 5 5.5 5.5-3.6.5-5 1.9-5.5 5.5-.5-3.6-1.9-5-5.5-5.5C8.1 9 9.5 7.6 10 4zM17.5 13.5c.3 1.8 1 2.5 2.8 2.8-1.8.3-2.5 1-2.8 2.8-.3-1.8-1-2.5-2.8-2.8 1.8-.3 2.5-1 2.8-2.8z"/>'),
+  shield:P('<path d="M12 3.5l7 2.8v5.4c0 4.3-2.9 7.6-7 8.8-4.1-1.2-7-4.5-7-8.8V6.3z"/><path d="M9 12l2.2 2.2L15.5 10"/>'),
+  home:P('<rect x="6.5" y="2.8" width="11" height="18.4" rx="2.6"/><path d="M10.5 5.6h3M12 10v5.5M9.25 12.75h5.5"/>'),
   wa:`<svg class="i wa-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>`,
   gift:P('<rect x="4" y="9" width="16" height="11" rx="1"/><path d="M3.5 9h17M12 9v11M12 9c-1.5-3.5-5-4-5-1.8C7 9 12 9 12 9zm0 0c1.5-3.5 5-4 5-1.8C17 9 12 9 12 9z"/>'),
   users:P('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.6c1.6.6 2.6 2.2 3 4.4"/>'),
   copy:P('<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>'),
 };
+function svcIcon(s){s=(s||'').toLowerCase();
+  if(/hidrat|trat|nutri|recons/.test(s))return I.drop;
+  if(/madeix|balay|luzes|mecha|ombr/.test(s))return I.sparkle;
+  if(/alis|progress|botox|queratina/.test(s))return I.wave;
+  if(/color|tint|raiz|cor\b/.test(s))return I.brush;
+  if(/corte|franja|pontas/.test(s))return I.scissors;
+  return I.sparkle}
+function icsLink(d,sl){const [y,m,dd]=d.nx.d.split('-');const [hh,mm]=(d.nx.h||'10:00').split(':');
+  const st=`${y}${m}${dd}T${hh.padStart(2,'0')}${mm}00`;const e=new Date(+y,+m-1,+dd,+hh,+mm+90);
+  const en=`${e.getFullYear()}${String(e.getMonth()+1).padStart(2,'0')}${String(e.getDate()).padStart(2,'0')}T${String(e.getHours()).padStart(2,'0')}${String(e.getMinutes()).padStart(2,'0')}00`;
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Michelly Hair//PT','BEGIN:VEVENT',`UID:${st}-mh@michellyhair`,`DTSTAMP:${st}`,`DTSTART:${st}`,`DTEND:${en}`,`SUMMARY:${(sl.n||'Michelly Hair')} · ${d.nx.s||'Marcação'}`,'BEGIN:VALARM','TRIGGER:-PT2H','ACTION:DISPLAY','DESCRIPTION:Marcação no salão','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  return 'data:text/calendar;charset=utf-8,'+encodeURIComponent(ics)}
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2200)}
 function decode(s){const b=atob(s.replace(/-/g,'+').replace(/_/g,'/'));return JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))))}
 function confetti(){
@@ -154,7 +213,7 @@ function renderCard(d){
       <span class="lvl${vip?' vip':''}">${vip?'DOURADA':'CLIENTE'}</span></div>
     <div style="margin-top:18px" class="lb">Cartão de fidelização</div>
     <div class="name">${esc(d.n)}</div>
-    <div class="stamps big" aria-label="${on} de ${d.need} carimbos">${Array.from({length:d.need},(_,i)=>`<i class="stamp${i<on?' on':''}${i===d.need-1?' last':''}" style="--i:${i}">${i===d.need-1?'✦':i+1}</i>`).join('')}</div>
+    <div class="stamps big" aria-label="${on} de ${d.need} carimbos">${Array.from({length:d.need},(_,i)=>`<i class="stamp${i<on?' on':''}${i===d.need-1?' last':''}" style="--i:${i}">${i===d.need-1?I.spark:i+1}</i>`).join('')}</div>
     <div class="prog"><i style="width:${on/d.need*100}%"></i></div>
     <div class="fields">
       <div><div class="lb">Carimbos</div><div class="v">${on}/${d.need}</div></div>
@@ -163,47 +222,50 @@ function renderCard(d){
     </div>
   </div></div>
 
-  <div class="hero anim">
-    <div class="big">${full?`A tua hidratação <em>grátis</em> está à tua espera!`:`${miss===1?'Falta':'Faltam'} <em>${plural(miss,'visita','visitas')}</em> para a tua hidratação grátis`}</div>
-    <div class="sm">Cada visita de ${d.min}€ ou mais vale 1 carimbo${vip?' · Cliente Dourada: tens prioridade na agenda':toVip>0?` · mais ${plural(toVip,'visita','visitas')} e passas a Cliente Dourada`:''}</div>
+  <div class="goal anim${full?' full':''}"><div class="gi">${I.gift}</div>
+    <div><div class="big">${full?`A tua hidratação <em>grátis</em> está à tua espera!`:`${miss===1?'Falta':'Faltam'} <em>${plural(miss,'visita','visitas')}</em> para a hidratação grátis`}</div>
+    <div class="sm">${full?'Diz à '+esc(owner)+' na próxima marcação.':`Cada visita de ${d.min}€ ou mais vale 1 carimbo.`}</div></div></div>
+  <div class="vipnote anim">${vip?`${I.spark.replace('46%','16px').replace('46%','16px')}<span><b style="color:var(--gold-d)">Cliente Dourada</b> · tens prioridade na agenda</span>`:toVip>0?`<span class="dots">${Array.from({length:d.vipAt},(_,i)=>`<i class="${i<d.vis?'on':''}"></i>`).join('')}</span><span>Mais ${plural(toVip,'visita','visitas')} e passas a <b style="color:var(--gold-d)">Cliente Dourada</b></span>`:''}</div>
+
+  <div class="quick-c anim">
+    <a class="qa wa" href="${esc(book)}" target="_blank" rel="noopener"><i>${I.wa}</i><span>Marcar</span></a>
+    ${sl.ig?`<a class="qa ig" href="https://instagram.com/${esc(sl.ig)}" target="_blank" rel="noopener"><i>${I.ig}</i><span>Instagram</span></a>`:''}
+    <button class="qa" id="addHome"><i>${I.home}</i><span>Guardar</span></button>
+    <button class="qa" id="share"><i>${I.share}</i><span>Partilhar</span></button>
   </div>
 
   <div class="anim">
   ${d.nx?`<h2>Próxima marcação</h2>
-    <div class="card cal"><div class="ic"><b>${MS[nx.getMonth()]}</b><span>${nx.getDate()}</span></div>
-      <div class="grow"><div style="font-weight:600;font-size:17px">${fL(d.nx.d)}</div>
-      <div class="mut small" style="margin-top:2px">${d.nx.h?`às ${esc(d.nx.h)} · `:''}${esc(d.nx.s)}</div></div></div>`:''}
-
-  <div class="btns">
-    <a class="btn primary block" href="${esc(book)}" target="_blank" rel="noopener">${I.cal}${d.nx?'Falar com a '+esc(owner):'Marcar horário'}</a>
-    <div class="grid2">
-      ${sl.ig?`<a class="btn block" style="background:var(--card);box-shadow:var(--shadow)" href="https://instagram.com/${esc(sl.ig)}" target="_blank" rel="noopener">${I.ig}Instagram</a>`:''}
-      <button class="btn block" style="background:var(--card);box-shadow:var(--shadow)${sl.ig?'':';grid-column:1/-1'}" id="addHome">${I.home}Guardar</button>
-    </div>
-  </div>
+    <div class="appt"><div class="top-a"><div class="cal"><div class="ic"><b>${MS[nx.getMonth()]}</b><span>${nx.getDate()}</span></div></div>
+      <div class="grow"><div class="when">${(()=>{const n=Math.round((nx-new Date(new Date().toDateString()))/864e5);return n===0?'Hoje':n===1?'Amanhã':n>1?`Daqui a ${n} dias`:''})()}</div>
+      <div style="font-weight:600;font-size:17px;margin-top:1px">${fL(d.nx.d)}</div>
+      <div class="mut small" style="margin-top:2px">${d.nx.h?`às ${esc(d.nx.h)} · `:''}${esc(d.nx.s)}</div></div></div>
+      <div class="acts"><a href="${icsLink(d,sl)}" download="marcacao-michelly-hair.ics">${I.plusCal}Calendário</a>
+      <a href="${esc(wa(sl.ph,`Olá ${owner}! Sou a ${d.n}, é sobre a minha marcação de ${fL(d.nx.d)}.`))}" target="_blank" rel="noopener">${I.chat}Alterar</a></div></div>`:''}
 
   <h2>Traz uma amiga</h2>
   <div class="card">
-    <div class="row" style="align-items:flex-start;gap:13px"><div class="tile" style="background:var(--gold-t);color:var(--gold-d)">${I.users}</div>
-      <div class="grow small" style="color:var(--label)">Ela ganha o <b>1.º carimbo grátis</b> e tu ganhas <b>1 carimbo extra</b>. Basta ela dizer o teu código na primeira visita.</div></div>
+    <div class="feat"><div class="tile" style="background:rgba(255,45,85,.1);color:#e8325f">${I.heart}</div>
+      <div><h3>Ganham as duas</h3><p>Ela ganha o <b>1.º carimbo grátis</b> e tu ganhas <b>1 carimbo extra</b>. Basta ela dizer o teu código na primeira visita.</p></div></div>
     <div class="code"><b>${esc(d.code)}</b><button class="btn sm" id="copy" style="background:var(--card)">${I.copy}Copiar</button></div>
     <a class="btn wa block" style="margin-top:12px" href="${esc(wa('',shareTxt))}" target="_blank" rel="noopener">${I.wa}Enviar a uma amiga</a>
   </div>
 
   <h2>Oferecer um vale</h2>
   <div class="card">
-    <div class="row" style="gap:13px"><div class="tile" style="background:rgba(255,59,48,.1);color:#e0352b">${I.gift}</div>
-      <div class="grow small" style="color:var(--label)">Um mimo para quem gostas: aniversários, Dia da Mãe, Natal.</div></div>
-    <a class="btn outline block" style="margin-top:14px" href="${esc(wa(sl.ph,`Olá ${owner}! Queria comprar um vale-oferta para uma amiga. Que opções tens?`))}" target="_blank" rel="noopener">Comprar vale-oferta</a>
+    <div class="feat"><div class="tile" style="background:var(--gold-t);color:var(--gold-d)">${I.gift}</div>
+      <div><h3>Um mimo para quem gostas</h3><p>Aniversários, Dia da Mãe, Natal. Escolhes o serviço e ela recebe um vale bonito no WhatsApp.</p></div></div>
+    <a class="btn outline block" style="margin-top:14px" href="${esc(wa(sl.ph,`Olá ${owner}! Queria comprar um vale-oferta para uma amiga. Que opções tens?`))}" target="_blank" rel="noopener">${I.gift}Comprar vale-oferta</a>
   </div>
 
   ${d.h&&d.h.length?`<h2>Histórico</h2><div class="card" style="padding:4px 16px"><ul class="list-plain hist">
-    ${d.h.map(v=>`<li><span>${esc(v.s)}${v.r?' <span class="tag gold" style="margin-left:4px">oferta</span>':''}</span><span>${fD(v.d)}</span></li>`).join('')}</ul></div>`:''}
+    ${d.h.map(v=>`<li><span class="hi${v.r?' gold':''}">${v.r?I.gift:svcIcon(v.s)}</span><span class="ht">${esc(v.s.replace(/\s*\(oferta do cartão\)/i,''))}${v.r?'<small style="color:var(--gold-d)">Oferta do cartão</small>':''}</span><span>${fD(v.d)}</span></li>`).join('')}</ul></div>`:''}
 
-  <p class="tiny mut center" style="line-height:1.6;margin-top:26px;padding:0 8px">Atualizado a ${fD(d.u)}. Recebes um link novo depois de cada visita.<br>
-  Os teus dados são guardados só pelo ${esc(sl.n||'salão')}, com a tua autorização, para gerir as tuas visitas e enviar-te lembretes. Não são partilhados. Para os consultar, corrigir ou apagar, ou para deixares de receber mensagens, fala com a ${esc(owner)}.</p>
+  <p class="tiny mut center" style="margin-top:22px">Atualizado a ${fD(d.u)} · recebes um link novo depois de cada visita</p>
+  <p class="privacy tiny mut" style="line-height:1.5">${I.shield}<span>Os teus dados são guardados só pelo ${esc(sl.n||'salão')}, com a tua autorização, para gerir as tuas visitas e enviar-te lembretes. Não são partilhados. Para os consultar, corrigir ou apagar, ou para deixares de receber mensagens, fala com a ${esc(owner)}.</span></p>
   </div>`;
   document.getElementById('addHome').onclick=addHome;
+  document.getElementById('share').onclick=async()=>{const t=shareTxt;if(navigator.share){try{await navigator.share({text:t})}catch(e){}}else{location.href=wa('',t)}};
   document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(d.code);toast('Código copiado')}catch(e){toast(d.code)}};
   tilt(document.getElementById('pass'));
   if(full) setTimeout(confetti,900);

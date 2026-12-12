@@ -308,3 +308,4 @@ svg.wa-i{fill:currentColor;stroke:none}
 .btn.wa svg.wa-i{width:19px;height:19px}
 .btn.wa.sm{box-shadow:0 2px 8px rgba(37,211,102,.25)}
 .widget i svg.wa-i{width:17px;height:17px}
+.btn svg.fill{fill:currentColor;stroke:none}
