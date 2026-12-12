@@ -31,7 +31,7 @@
   .flip{position:relative;transition:transform .22s cubic-bezier(.55,0,.8,.4);animation:passIn .9s var(--spring) both;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .flip.tilt{transform:perspective(1100px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .1s linear}
   .flip.turning{transform:perspective(1100px) rotateY(90deg)}
-  .pass.back{position:absolute;inset:0;display:flex;flex-direction:column;visibility:hidden}
+  .pass.back{position:absolute;inset:0;display:flex;flex-direction:column;align-items:stretch;visibility:hidden}
   .flip.flipped .back{visibility:visible}
   .flip.flipped .front{visibility:hidden}
   .pass{position:relative;border-radius:22px;padding:20px 20px 18px;color:#fff;overflow:hidden;
@@ -236,6 +236,79 @@
   .hist .hi svg.i{width:17px;height:17px}
   .hist li{padding:10px 0;font-size:15px}
   .privacy{margin-top:18px;padding:11px}
+
+  /* ===== 2.0: cartão mais claro e premium ===== */
+  .pass .name{font-size:34px}
+  .pass .stamps.big .stamp{border:1.5px dashed rgba(255,255,255,.2)}
+  .pass .stamps.big .stamp .ck{position:absolute;right:-3px;bottom:-3px;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,#f0dcab,#b8925a);color:#1a1408;box-shadow:0 0 0 2px #121110,0 2px 5px rgba(0,0,0,.4);animation:ckIn .35s var(--spring) both;animation-delay:calc(var(--i) * 230ms + 1000ms)}
+  .pass .stamps.big .stamp .ck svg{width:11px;height:11px}
+  @keyframes ckIn{from{opacity:0;transform:scale(0)}to{opacity:1;transform:none}}
+  .pass .prog{height:5px}
+  .pass .fields{display:flex;justify-content:space-between;align-items:flex-end;margin-top:14px}
+  .pass .fields .v small{font-family:var(--sans,inherit);font-size:13px;font-weight:500;color:rgba(255,255,255,.6)}
+  .pass .fields .r{text-align:right}
+  .pass .fields .code-v{font-size:15px;letter-spacing:.08em;color:#f3dca8}
+  .goal .sm b{color:var(--label);font-weight:700}
+  .goal .note-c{font-size:11.5px;color:#9a8a70;margin-top:5px;line-height:1.3}
+  .sec-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:20px 2px 9px}
+  .sec-h .st{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--label)}
+  .sec-h .st svg{width:18px;height:18px;color:var(--gold)}
+  .sec-h .chip{font-size:11.5px;font-weight:500;color:var(--gold-d);border:1px solid rgba(168,132,75,.35);background:rgba(255,255,255,.6);padding:3px 10px;border-radius:20px;white-space:nowrap}
+  .prizes{margin-top:0}
+  .pz{position:relative;overflow:hidden;background:radial-gradient(120% 80% at 100% 0%,#2c2720 0%,transparent 60%),linear-gradient(160deg,#1d1c1a,#0d0d0d);box-shadow:0 10px 22px -12px rgba(0,0,0,.55);padding:14px 8px 12px;gap:8px}
+  .pz:before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(140deg,rgba(233,207,150,.55),rgba(233,207,150,.06) 45%,rgba(233,207,150,.3));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+  .pz i{width:46px;height:46px;border-radius:50%;background:rgba(233,207,150,.08);box-shadow:inset 0 0 0 1px rgba(233,207,150,.22)}
+  .pz i svg{width:30px;height:30px}
+  .pz span{color:#cdb58a}
+  .pz b{color:#fff}
+  .status{position:relative;background:linear-gradient(135deg,#fffdf8 0%,#f6efe1 100%);border-radius:20px;padding:15px 16px 13px;box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 8px 22px -14px rgba(140,105,50,.4),0 1px 3px rgba(0,0,0,.05)}
+  .status .s-top{display:flex;align-items:center;gap:12px}
+  .status .s-ic{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(150deg,#2a2620,#0f0f0f);color:#e6cb92;box-shadow:0 5px 12px -4px rgba(0,0,0,.4)}
+  .status .s-ic svg{width:26px;height:26px}
+  .status .s-t{font-family:var(--serif);font-size:21px;font-weight:500;line-height:1.1}
+  .status .s-sub{font-size:12.5px;color:var(--label2);margin-top:2px;line-height:1.3}
+  .status .s-tag{align-self:flex-start;flex:none;font-size:9.5px;font-weight:700;letter-spacing:.1em;color:var(--gold-d);background:rgba(168,132,75,.13);padding:4px 8px;border-radius:20px}
+  .status.on .s-tag{background:linear-gradient(160deg,#ecd6a4,#b8925a);color:#1a1408}
+  .status .s-bar{height:6px;border-radius:6px;background:rgba(168,132,75,.15);margin-top:13px;overflow:hidden}
+  .status .s-bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#e8cf98,#b8925a);animation:fillbar 1.4s var(--spring) .8s both}
+  .status .s-n{display:flex;justify-content:space-between;font-size:12px;color:var(--label2);margin-top:6px}
+  .status .s-n b{color:var(--label)}
+  .status .s-ben{display:flex;align-items:center;gap:8px;margin-top:11px;padding-top:10px;border-top:1px solid rgba(168,132,75,.18);font-size:12.5px;color:var(--label2);line-height:1.3}
+  .status .s-ben svg{flex:none;width:18px;height:18px;color:var(--gold)}
+  .status .s-ben b{color:var(--label);font-weight:600}
+  .quick-c{display:flex;align-items:stretch;gap:8px;margin-top:18px}
+  .quick-c .qa{flex:1 1 0;min-width:0}
+  .quick-c .qa.book{flex:1.75 1 0}
+  .qa{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:9px 2px 8px;gap:4px;justify-content:center}
+  .qa i{width:28px;height:28px;background:none;box-shadow:none;border-radius:0}
+  .qa:active{transform:scale(.96)}
+  .qa.ig i{background:none;box-shadow:none;color:#d6249f}
+  .qa.book{flex-direction:row;gap:9px;background:linear-gradient(150deg,#ecd6a4 0%,#c9a46a 55%,#a8844b 100%);color:#1a1408;box-shadow:0 10px 20px -10px rgba(140,105,50,.7),inset 0 1px 0 rgba(255,255,255,.5)}
+  .qa.book i{color:#1a1408}
+  .qa.book svg{width:26px;height:26px}
+  .qa.book span{font-size:14px;font-weight:700;line-height:1.1;text-align:left;white-space:normal}
+  @media (max-width:420px){
+    .pass .name{font-size:29px}
+    .pass .stamps.big .stamp .ck{width:16px;height:16px;right:-3px;bottom:-3px}
+    .pass .stamps.big .stamp .ck svg{width:9px;height:9px}
+    .pass .fields{margin-top:11px}
+    .sec-h{margin:16px 2px 7px}
+    .sec-h .st{font-size:11px}
+    .sec-h .chip{font-size:10.5px;padding:2px 8px}
+    .pz{padding:10px 5px 9px;gap:6px}
+    .pz i{width:38px;height:38px}
+    .pz i svg{width:25px;height:25px}
+    .status{padding:13px 13px 11px;border-radius:18px}
+    .status .s-ic{width:40px;height:40px;border-radius:12px}
+    .status .s-ic svg{width:22px;height:22px}
+    .status .s-t{font-size:19px}
+    .status .s-sub{font-size:12px}
+    .quick-c{gap:6px;margin-top:14px}
+    .qa{border-radius:14px;padding:8px 2px 7px}
+    .qa i{width:24px;height:24px}
+    .qa.book svg{width:23px;height:23px}
+    .qa.book span{font-size:13px}
+  }
   /* Telemóveis com "Reduzir movimento" / "Remover animações" (ou poupança de bateria): cartão parado, mas bonito */
   @media (prefers-reduced-motion:reduce){
     *,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
@@ -244,6 +317,7 @@
     .pass .stamps.big .stamp.last.on{box-shadow:0 0 0 1.5px #d4b47a,0 0 18px rgba(212,180,122,.6)}
     .pass .stamps.big .stamp.next{box-shadow:0 0 0 5px rgba(226,199,142,.12)}
     .pass .stamps.big .stamp.last:not(.on) svg{opacity:1}
+    .pass .stamps.big .stamp .ck{opacity:1}
   }
 </style>
 </head>
@@ -265,6 +339,13 @@ const wa=(ph,t)=>`https://wa.me/${ph||''}?text=${encodeURIComponent(t)}`;
 const app=document.getElementById('app');
 const P=d=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const I={
+  check:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4 8-9"/></svg>',
+  giftL:P('<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3.5 9h17M12 9v11M12 9c-1.5-3.5-5-4-5-1.8C7 9 12 9 12 9zm0 0c1.5-3.5 5-4 5-1.8C17 9 12 9 12 9z"/>'),
+  crown:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5l4.2 3.6L12 5.5l4.3 6.6 4.2-3.6-1.7 9.5H5.2z" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M5.6 20.5h12.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  calStar:P('<rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 9.5h16M8.5 3.5v4M15.5 3.5v4"/><path d="M12 11.6l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z"/>'),
+  jar:'<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="gj" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dfb0"/><stop offset="1" stop-color="#b8925a"/></linearGradient></defs><rect x="7" y="6" width="18" height="5" rx="1.6" fill="url(#gj)"/><path d="M6.5 12.5h19v11.8a2.7 2.7 0 0 1-2.7 2.7H9.2a2.7 2.7 0 0 1-2.7-2.7z" fill="none" stroke="url(#gj)" stroke-width="1.8"/><path d="M10 17.5h12" stroke="url(#gj)" stroke-width="1.4" stroke-linecap="round" opacity=".7"/><path d="M16 19.6s2.4 2.3 2.4 3.9a2.4 2.4 0 0 1-4.8 0c0-1.6 2.4-3.9 2.4-3.9z" fill="url(#gj)"/></svg>',
+  rbrush:'<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="gr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dfb0"/><stop offset="1" stop-color="#b8925a"/></linearGradient></defs><rect x="5" y="9" width="15" height="9" rx="4.5" fill="none" stroke="url(#gr)" stroke-width="1.8"/><g fill="url(#gr)"><circle cx="8.6" cy="12" r="1"/><circle cx="11.6" cy="12" r="1"/><circle cx="14.6" cy="12" r="1"/><circle cx="10.1" cy="15" r="1"/><circle cx="13.1" cy="15" r="1"/><circle cx="16.1" cy="15" r="1"/></g><path d="M20 13.5h7.2" stroke="url(#gr)" stroke-width="3" stroke-linecap="round"/><path d="M6 23c3 1.6 7 1.6 10 0s7-1.6 10 0" fill="none" stroke="url(#gr)" stroke-width="1.6" stroke-linecap="round" opacity=".75"/></svg>',
+  pct:'<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="gp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dfb0"/><stop offset="1" stop-color="#b8925a"/></linearGradient></defs><path d="M4.5 16.3V6.6a2.1 2.1 0 0 1 2.1-2.1h9.7l11 11a2.1 2.1 0 0 1 0 3L18.5 27.3a2.1 2.1 0 0 1-3 0z" fill="none" stroke="url(#gp)" stroke-width="1.8" stroke-linejoin="round"/><circle cx="9.6" cy="9.6" r="1.7" fill="url(#gp)"/><path d="M13.6 20.6l7-7" stroke="url(#gp)" stroke-width="1.8" stroke-linecap="round"/><circle cx="14.6" cy="14.8" r="1.6" fill="url(#gp)"/><circle cx="19.6" cy="19.6" r="1.6" fill="url(#gp)"/></svg>',
   cal:P('<rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M4 9.5h16M8.5 3.5v4M15.5 3.5v4"/>'),
   ig:`<svg class="i fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.8.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 3.9 3.9 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 4.8a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4zm5.2-9.6a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg>`,
   spark:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width:46%;height:46%;stroke-width:1.6"><path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z" fill="currentColor"/></svg>',
@@ -396,12 +477,11 @@ function renderCard(d){
       <span class="lvl${vip||pz?' vip':''}">${pz?'PRÉMIO À ESPERA':vip?'DOURADA':d.since?'DESDE '+d.since.slice(0,4):'CLIENTE'}</span></div>
     <div style="margin-top:18px" class="lb">Cartão de fidelização</div>
     <div class="name">${esc(d.n)}</div>
-    <div class="stamps big" aria-label="${on} de ${d.need} carimbos">${Array.from({length:d.need},(_,i)=>`<i class="stamp${i<on?' on':''}${i===on&&!(d.st>=d.need)?' next':''}${i===d.need-1?' last':''}" style="--i:${i}">${i===d.need-1?I.spark:i+1}</i>`).join('')}</div>
+    <div class="stamps big" aria-label="${on} de ${d.need} carimbos">${Array.from({length:d.need},(_,i)=>`<i class="stamp${i<on?' on':''}${i===on&&!(d.st>=d.need)?' next':''}${i===d.need-1?' last':''}" style="--i:${i}">${i===d.need-1?I.spark:i+1}${i<on?`<b class="ck">${I.check}</b>`:''}</i>`).join('')}</div>
     <div class="prog"><i style="width:${on/d.need*100}%;animation-duration:${.6+on*.23}s;animation-delay:.65s"></i></div>
     <div class="fields">
-      <div><div class="lb">Carimbos</div><div class="v"><span data-to="${on}">0</span>/${d.need}</div></div>
-      <div><div class="lb">Visitas</div><div class="v"><span data-to="${d.vis}">0</span></div></div>
-      <div><div class="lb">Código</div><div class="v" style="font-size:15px;letter-spacing:.04em">${esc(d.code)}</div></div>
+      <div class="fc"><div class="lb">Carimbos</div><div class="v"><span data-to="${on}">0</span> <small>de ${d.need}</small></div></div>
+      <div class="fc r"><div class="lb">O teu código</div><div class="v code-v">${esc(d.code)}</div></div>
     </div>
   </div>
   <div class="pass back" aria-hidden="true">
@@ -420,17 +500,27 @@ function renderCard(d){
     <div class="gring"><svg class="r" viewBox="0 0 72 72" aria-hidden="true"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8cf98"/><stop offset="1" stop-color="#a8844b"/></linearGradient></defs>
       <circle cx="36" cy="36" r="32" class="bg"/><circle cx="36" cy="36" r="32" class="fg" style="--c:201.1;--off:${(201.1*(1-(full?1:on/d.need))).toFixed(1)}"/></svg>
       <div class="gb">${I.giftF}</div></div>
-    <div><div class="big">${full?(pz>1?`Tens <em>${pz} prémios</em> à tua espera!`:`O teu <em>prémio</em> está à tua espera!`):`${miss===1?'Falta':'Faltam'} <em>${plural(miss,'visita','visitas')}</em> para o teu prémio`}</div>
-    <div class="sm">${full?'Escolhe uma opção e diz à '+esc(owner)+' na próxima marcação.'+(pz&&on?` E já tens ${on} carimbo${on>1?'s':''} no cartão novo.`:''):`O salão adiciona o carimbo no fim de cada serviço de ${d.min} € ou mais. Não precisas de fazer nada.`}</div>
+    <div><div class="big">${full?(pz>1?`Tens <em>${pz} prémios</em> à tua espera!`:`O teu <em>prémio</em> está à tua espera!`):`Estás a caminho do teu <em>prémio</em>!`}</div>
+    <div class="sm">${full?'Escolhe uma opção e diz à '+esc(owner)+' na próxima marcação.'+(pz&&on?` E já tens ${on} carimbo${on>1?'s':''} no cartão novo.`:''):`${miss===1?'Falta':'Faltam'} apenas <b>${plural(miss,'carimbo','carimbos')}</b> para desbloqueares a tua recompensa.`}</div>
+    ${full?'':`<div class="note-c">O salão adiciona o carimbo no fim de cada serviço de ${d.min} € ou mais.</div>`}
     ${pz?`<span class="cnt">Cartão novo: ${on} de ${d.need}</span>`:''}</div></div>
-  <div class="prizes anim"><div class="pt">${full?'Escolhe o teu prémio':'Ao 5.º carimbo escolhes'}</div>
-    <div class="pz h"><i>${I.dropF}</i><span><b>Hidratação profunda</b>Truss</span></div>
-    <div class="pz e"><i>${I.brushF}</i><span><b>Escova</b>grátis</span></div>
-    <div class="pz d"><i>${I.tagF}</i><span><b>15% desconto</b>serviços 100&nbsp;€ ou mais</span></div></div>
-  <div class="vipnote anim">${vip?`${I.spark.replace('46%','16px').replace('46%','16px')}<span><b style="color:var(--gold-d)">Cliente Dourada</b> · tens prioridade na agenda</span>`:toVip>0?`<span class="dots">${Array.from({length:d.vipAt},(_,i)=>`<i class="${i<d.vis?'on':''}"></i>`).join('')}</span><span>Mais ${plural(toVip,'visita','visitas')} e passas a <b style="color:var(--gold-d)">Cliente Dourada</b></span>`:''}</div>
+  <div class="sec-h anim"><span class="st">${I.giftL}${full?'Escolhe o teu prémio':'O teu prémio'}</span><span class="chip">${full?'Diz à '+esc(owner)+' qual queres':`Ao ${d.need}.º carimbo, escolhe 1`}</span></div>
+  <div class="prizes anim">
+    <div class="pz"><i>${I.jar}</i><span><b>Hidratação profunda</b>Truss</span></div>
+    <div class="pz"><i>${I.rbrush}</i><span><b>Escova</b>grátis</span></div>
+    <div class="pz"><i>${I.pct}</i><span><b>15% desconto</b>serviços de 100&nbsp;€ ou mais</span></div></div>
+  <div class="sec-h anim"><span class="st">${I.crown}O teu estatuto</span></div>
+  <div class="status anim${vip?' on':''}">
+    <div class="s-top"><div class="s-ic">${I.crown}</div>
+      <div class="grow"><div class="s-t">Cliente Dourada</div><div class="s-sub">${vip?'Já és Cliente Dourada. Obrigada pela tua preferência!':`Com ${d.vipAt} visitas passas a Cliente Dourada.`}</div></div>
+      <span class="s-tag">${vip?'ATIVO':'PRÓXIMO NÍVEL'}</span></div>
+    <div class="s-bar"><i style="width:${Math.min(100,d.vis/d.vipAt*100)}%"></i></div>
+    <div class="s-n"><span>${vip?`<b>${d.vis}</b> visitas`:`<b>${d.vis}</b> de ${d.vipAt} visitas`}</span><span>${vip?'Nível alcançado':`${toVip===1?'Falta':'Faltam'} ${plural(toVip,'visita','visitas')}`}</span></div>
+    <div class="s-ben">${I.calStar}<span><b>Benefício:</b> prioridade na agenda e nas vagas de última hora.</span></div>
+  </div>
 
   <div class="quick-c anim">
-    <a class="qa wa" href="${esc(book)}" target="_blank" rel="noopener"><i>${I.wa}</i><span>Marcar</span></a>
+    <a class="qa book" href="${esc(book)}" target="_blank" rel="noopener"><i>${I.wa}</i><span>Marcar<br>agora</span></a>
     ${sl.ig?`<a class="qa ig" href="https://instagram.com/${esc(sl.ig)}" target="_blank" rel="noopener"><i>${I.ig}</i><span>Instagram</span></a>`:''}
     <a class="qa gg" href="${esc(sl.rv||('https://www.google.com/search?q='+encodeURIComponent((sl.n||'Michelly Hair')+' Charneca da Caparica')))}" target="_blank" rel="noopener"><i>${I.google}</i><span>Avaliar</span></a>
     <button class="qa" id="share"><i>${I.share}</i><span>Partilhar</span></button>
