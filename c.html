@@ -82,7 +82,8 @@
   .vipnote{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--label2);padding:0 6px}
   .vipnote .dots{display:flex;gap:2px;flex:none}.vipnote .dots i{width:5px;height:5px;border-radius:50%;background:var(--fill)}.vipnote .dots i.on{background:var(--gold)}
 
-  .quick-c{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;margin-top:22px}
+  .quick-c{display:flex;justify-content:space-around;gap:2px;margin-top:22px}
+  .quick-c .qa{flex:1}
   .qa{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12.5px;font-weight:500;color:var(--label);text-decoration:none;background:none;border:0;cursor:pointer;padding:0}
   .qa i{width:54px;height:54px;border-radius:17px;display:grid;place-items:center;background:var(--card);box-shadow:var(--shadow);transition:transform .25s var(--spring);color:var(--label)}
   .qa:active i{transform:scale(.88)}
@@ -125,14 +126,6 @@
   .btns{display:grid;gap:10px;margin-top:20px}
   .hist li span:last-child{color:var(--label2);font-size:15px;white-space:nowrap}
 
-  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:80;display:flex;align-items:flex-end;justify-content:center;animation:fade .3s both}
-  @keyframes fade{from{opacity:0}}
-  .overlay .sheet{position:static;width:100%;animation:up .5s var(--spring) both}
-  @keyframes up{from{transform:translateY(100%)}}
-  .steps{list-style:none;counter-reset:s;margin-top:16px;background:var(--card);border-radius:14px;padding:0 16px}
-  .steps li{counter-increment:s;display:flex;gap:14px;align-items:center;padding:13px 0;border-bottom:.5px solid var(--sep)}
-  .steps li:last-child{border-bottom:0}
-  .steps li:before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:var(--round);font-weight:600;font-size:14px}
 
   /* vale-oferta */
   .gift{position:relative;border-radius:22px;padding:24px 22px;overflow:hidden;color:#1a1408;text-align:center;
@@ -234,7 +227,6 @@ const I={
   tagF:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.3V4.6A1.6 1.6 0 0 1 4.6 3h7.7l8.3 8.3a1.6 1.6 0 0 1 0 2.3l-7 7a1.6 1.6 0 0 1-2.3 0z" fill="#fff" fill-opacity=".95"/><circle cx="7.6" cy="7.6" r="1.5" fill="#b08a52"/><text x="13.6" y="16" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-size="6.6" font-weight="800" fill="#9a7640" transform="rotate(-45 13.6 13.6)">€</text></svg>',
   google:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.09A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.43.34-2.09V7.07H2.18A11 11 0 0 0 1 12c0 1.78.43 3.45 1.18 4.93z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A10.6 10.6 0 0 0 12 1 11 11 0 0 0 2.18 7.07l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/></svg>',
   shield:P('<path d="M12 3.5l7 2.8v5.4c0 4.3-2.9 7.6-7 8.8-4.1-1.2-7-4.5-7-8.8V6.3z"/><path d="M9 12l2.2 2.2L15.5 10"/>'),
-  home:P('<rect x="6.5" y="2.8" width="11" height="18.4" rx="2.6"/><path d="M10.5 5.6h3M12 10v5.5M9.25 12.75h5.5"/>'),
   wa:`<svg class="i wa-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>`,
   gift:P('<rect x="4" y="9" width="16" height="11" rx="1"/><path d="M3.5 9h17M12 9v11M12 9c-1.5-3.5-5-4-5-1.8C7 9 12 9 12 9zm0 0c1.5-3.5 5-4 5-1.8C17 9 12 9 12 9z"/>'),
   users:P('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.6c1.6.6 2.6 2.2 3 4.4"/>'),
@@ -343,7 +335,6 @@ function renderCard(d){
     <a class="qa wa" href="${esc(book)}" target="_blank" rel="noopener"><i>${I.wa}</i><span>Marcar</span></a>
     ${sl.ig?`<a class="qa ig" href="https://instagram.com/${esc(sl.ig)}" target="_blank" rel="noopener"><i>${I.ig}</i><span>Instagram</span></a>`:''}
     <a class="qa gg" href="${esc(sl.rv||('https://www.google.com/search?q='+encodeURIComponent((sl.n||'Michelly Hair')+' Charneca da Caparica')))}" target="_blank" rel="noopener"><i>${I.google}</i><span>Avaliar</span></a>
-    <button class="qa" id="addHome"><i>${I.home}</i><span>Guardar</span></button>
     <button class="qa" id="share"><i>${I.share}</i><span>Partilhar</span></button>
   </div>
 
@@ -377,7 +368,6 @@ function renderCard(d){
   <p class="tiny mut center" style="margin-top:22px">Atualizado a ${fD(d.u)} · recebes um link novo depois de cada visita</p>
   <p class="privacy tiny mut" style="line-height:1.5">${I.shield}<span>Os teus dados são guardados só pelo ${esc(sl.n||'salão')}, com a tua autorização, para gerir as tuas visitas e enviar-te lembretes. Não são partilhados. Para os consultar, corrigir ou apagar, ou para deixares de receber mensagens, fala com a ${esc(owner)}.</span></p>
   </div>`;
-  document.getElementById('addHome').onclick=addHome;
   document.getElementById('share').onclick=async()=>{const t=shareTxt;if(navigator.share){try{await navigator.share({text:t})}catch(e){}}else{location.href=wa('',t)}};
   document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(d.code);toast('Código copiado')}catch(e){toast(d.code)}};
   tilt(document.getElementById('pass'));
@@ -412,21 +402,6 @@ function renderVoucher(v){
   </div>
   <p class="tiny mut center" style="margin-top:22px">Apresenta o código na marcação. Vale não convertível em dinheiro.</p></div>`;
   if(!expired) setTimeout(confetti,800);
-}
-
-function addHome(){
-  const ua=navigator.userAgent;
-  const ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&'ontouchend' in document);
-  const steps=ios
-    ?'<li>Toca em <b>Partilhar</b>, em baixo no Safari</li><li>Escolhe <b>Adicionar ao ecrã principal</b></li><li>Toca em <b>Adicionar</b></li>'
-    :'<li>Toca no menu <b>⋮</b>, no canto do Chrome</li><li>Escolhe <b>Adicionar ao ecrã principal</b></li><li>Confirma em <b>Adicionar</b></li>';
-  const o=document.createElement('div');o.className='overlay';
-  o.innerHTML=`<div class="sheet show"><div class="grab"></div><p class="title">Guardar o <em>cartão</em></p>
-    <p class="mut" style="margin-top:8px;font-size:15px">Fica com o ícone MH no teu telemóvel, como uma app, para veres sempre os teus carimbos.</p>
-    <ol class="steps">${steps}</ol>
-    <div class="foot"><button class="btn primary block">Percebi</button></div></div>`;
-  o.onclick=e=>{if(e.target===o||e.target.tagName==='BUTTON')o.remove()};
-  document.body.append(o);
 }
 
 function render(){
