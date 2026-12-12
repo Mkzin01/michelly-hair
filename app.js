@@ -31,9 +31,9 @@ const DEFAULTS = {
 const REWARDS = [
   { l: 'Hidratação profunda Truss', cat: 'tratamento' },
   { l: 'Escova grátis', cat: 'corte' },
-  { l: 'Desconto de 25 € (acima de 100 €)', cat: 'outro' },
+  { l: 'Desconto de 15% (serviços de 100 € ou mais)', cat: 'outro' },
 ];
-const REWARD_TXT = 'hidratação profunda Truss, escova grátis ou 25 € de desconto num procedimento acima de 100 €';
+const REWARD_TXT = 'hidratação profunda Truss, escova grátis ou 15% de desconto num serviço de 100 € ou mais';
 
 const MONTHS = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const MONTHS_S = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
@@ -902,7 +902,7 @@ function viewMore() {
     <button class="btn block" data-act="logout">Sair da conta neste dispositivo</button>
     <button class="btn danger block" data-act="wipe">Apagar todos os dados (também na conta)</button>
   </div></div>
-  <p class="tiny mut center" style="margin:24px 0 8px">${esc(s.salon)} · fidelização · os dados ficam na tua conta e só tu os vês · versão 13</p>`;
+  <p class="tiny mut center" style="margin:24px 0 8px">${esc(s.salon)} · fidelização · os dados ficam na tua conta e só tu os vês · versão 14</p>`;
 }
 
 /* ---------- folha (bottom sheet) ---------- */

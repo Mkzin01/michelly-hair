@@ -41,7 +41,7 @@ O endereço tem de ser `https://` (os dois serviços já o são).
 - **Tenho vaga**: escreves "amanhã às 15h" e envias às clientes mais perto da data de manutenção (as Douradas aparecem primeiro).
 
 ## Regras incluídas
-- 5 visitas de €30 ou mais = um prémio à escolha: hidratação profunda Truss, escova grátis ou €25 de desconto num procedimento acima de €100. O cartão recomeça depois de o oferecer.
+- 5 visitas de €30 ou mais = um prémio à escolha: hidratação profunda Truss, escova grátis ou 15% de desconto num serviço de €100 ou mais. O cartão recomeça depois de o oferecer.
 - Manutenção: coloração 5 semanas, madeixas/balayage 8, alisamento 12, tratamento 4, corte 6. A partir da 3.ª visita conta o ritmo real de cada cliente.
 - Cliente Dourada a partir de 10 visitas (prioridade na agenda e nas vagas).
 - Indicação: a amiga diz o código e as duas ganham 1 carimbo.

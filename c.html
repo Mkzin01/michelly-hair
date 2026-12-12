@@ -18,7 +18,7 @@
 <title>Cartão Michelly Hair</title>
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 <style>
   .wrap{max-width:460px;margin:0 auto;padding:calc(16px + var(--safe-t)) 18px calc(40px + var(--safe-b))}
   .masthead{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
@@ -426,7 +426,7 @@ function renderCard(d){
   <div class="prizes anim"><div class="pt">${full?'Escolhe o teu prémio':'Ao 5.º carimbo escolhes'}</div>
     <div class="pz h"><i>${I.dropF}</i><span><b>Hidratação profunda</b>Truss</span></div>
     <div class="pz e"><i>${I.brushF}</i><span><b>Escova</b>grátis</span></div>
-    <div class="pz d"><i>${I.tagF}</i><span><b>25 € desconto</b>serviços +100&nbsp;€</span></div></div>
+    <div class="pz d"><i>${I.tagF}</i><span><b>15% desconto</b>serviços 100&nbsp;€ ou mais</span></div></div>
   <div class="vipnote anim">${vip?`${I.spark.replace('46%','16px').replace('46%','16px')}<span><b style="color:var(--gold-d)">Cliente Dourada</b> · tens prioridade na agenda</span>`:toVip>0?`<span class="dots">${Array.from({length:d.vipAt},(_,i)=>`<i class="${i<d.vis?'on':''}"></i>`).join('')}</span><span>Mais ${plural(toVip,'visita','visitas')} e passas a <b style="color:var(--gold-d)">Cliente Dourada</b></span>`:''}</div>
 
   <div class="quick-c anim">

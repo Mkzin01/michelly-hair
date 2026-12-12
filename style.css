@@ -112,7 +112,7 @@ h3{font-size:17px;font-weight:600}
 .stamp.on{background:var(--gold)}
 .stamps.big{gap:10px;justify-content:center;margin:18px 0}
 .stamps.big .stamp{width:52px;height:52px;display:grid;place-items:center;font-family:var(--round);font-size:17px;font-weight:600;color:var(--label3);background:transparent;border:2px dashed rgba(60,60,67,.18)}
-.stamps.big .stamp.on{border:0;background:#0d0d0d url(mono.jpg) center/72% no-repeat;color:transparent;box-shadow:0 4px 12px rgba(0,0,0,.22),inset 0 0 0 2px rgba(201,170,110,.55);animation:pop .55s var(--spring) both;animation-delay:calc(var(--i,0) * 90ms + 150ms)}
+.stamps.big .stamp.on{border:0;background:#000 url(mono.jpg) center/64% no-repeat;color:transparent;box-shadow:0 4px 12px rgba(0,0,0,.22),inset 0 0 0 2px rgba(201,170,110,.55);animation:pop .55s var(--spring) both;animation-delay:calc(var(--i,0) * 90ms + 150ms)}
 .stamps.big .stamp.last:not(.on){border-color:rgba(168,132,75,.55);color:var(--gold)}
 @keyframes pop{0%{transform:scale(.3) rotate(-25deg);opacity:0}70%{transform:scale(1.08) rotate(3deg);opacity:1}100%{transform:none}}
 
