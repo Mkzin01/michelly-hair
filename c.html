@@ -346,7 +346,7 @@ const intl=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.s
 const svcOf=v=>v.desc||svcName(CAT_CODE[v.cat]||'o');
 function liveToD(j){
   const sl=j.sl||{};
-  return {t:'c',live:1,n:j.n||'',st:+j.st||0,vis:+j.vis||0,code:j.code||'',need:+j.need||+SALAO.need,min:+j.min||+SALAO.min,vipAt:+j.vipAt||+SALAO.vip,
+  return {t:'c',live:1,n:j.n||'',st:+j.st||0,pz:+j.pz||0,vis:+j.vis||0,code:j.code||'',need:+j.need||+SALAO.need,min:+j.min||+SALAO.min,vipAt:+j.vipAt||+SALAO.vip,
     nx:j.nx?{d:j.nx.d,h:j.nx.h||'',s:svcOf(j.nx)}:null,
     h:(j.h||[]).map(v=>({d:v.d,s:svcOf(v),r:v.r?1:0})),u:j.u||null,
     sl:{n:sl.n||SALAO.n,o:sl.o||SALAO.o,ph:intl(sl.ph)||SALAO.ph,ig:(sl.ig||SALAO.ig||'').replace(/^@/,''),rv:sl.rv||SALAO.rv}};
@@ -374,7 +374,8 @@ function read(){
 
 function renderCard(d){
   const first=d.n.trim().split(/\s+/)[0];
-  const on=Math.min(d.st,d.need), full=d.st>=d.need, miss=Math.max(0,d.need-d.st);
+  // pz: prémios à espera (o cartão recomeça logo ao completar); nos links antigos o prémio é st>=need
+  const pz=+d.pz||0, on=Math.min(d.st,d.need), full=pz>0||d.st>=d.need, miss=Math.max(0,d.need-d.st);
   const vip=d.vis>=d.vipAt, toVip=d.vipAt-d.vis;
   const sl=d.sl||{}; const owner=sl.o||'Michelly';
   const h=new Date().getHours(), hello=h<13?'Bom dia':h<20?'Boa tarde':'Boa noite';
@@ -391,10 +392,10 @@ function renderCard(d){
     <div class="dust">${Array.from({length:9},()=>`<i style="left:${(Math.random()*95).toFixed(1)}%;--d:${(5+Math.random()*5).toFixed(1)}s;--w:${(Math.random()*6).toFixed(1)}s;--x:${((Math.random()-.5)*40).toFixed(0)}px"></i>`).join('')}</div>
     <img class="wm logo-dark" src="mono.jpg" alt="">
     <div class="hd"><img class="logo-dark" src="mono.jpg" width="34" height="34" alt=""><span class="nm">MICHELLY HAIR</span>
-      <span class="lvl${vip?' vip':''}">${vip?'DOURADA':'CLIENTE'}</span></div>
+      <span class="lvl${vip||pz?' vip':''}">${pz?'PRÉMIO À ESPERA':vip?'DOURADA':'CLIENTE'}</span></div>
     <div style="margin-top:18px" class="lb">Cartão de fidelização</div>
     <div class="name">${esc(d.n)}</div>
-    <div class="stamps big" aria-label="${on} de ${d.need} carimbos">${Array.from({length:d.need},(_,i)=>`<i class="stamp${i<on?' on':''}${i===on&&!full?' next':''}${i===d.need-1?' last':''}" style="--i:${i}">${i===d.need-1?I.spark:i+1}</i>`).join('')}</div>
+    <div class="stamps big" aria-label="${on} de ${d.need} carimbos">${Array.from({length:d.need},(_,i)=>`<i class="stamp${i<on?' on':''}${i===on&&!(d.st>=d.need)?' next':''}${i===d.need-1?' last':''}" style="--i:${i}">${i===d.need-1?I.spark:i+1}</i>`).join('')}</div>
     <div class="prog"><i style="width:${on/d.need*100}%;animation-duration:${.6+on*.23}s;animation-delay:.65s"></i></div>
     <div class="fields">
       <div><div class="lb">Carimbos</div><div class="v"><span data-to="${on}">0</span>/${d.need}</div></div>
@@ -416,11 +417,11 @@ function renderCard(d){
 
   <div class="goal anim${full?' full':''}">
     <div class="gring"><svg class="r" viewBox="0 0 72 72" aria-hidden="true"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8cf98"/><stop offset="1" stop-color="#a8844b"/></linearGradient></defs>
-      <circle cx="36" cy="36" r="32" class="bg"/><circle cx="36" cy="36" r="32" class="fg" style="--c:201.1;--off:${(201.1*(1-on/d.need)).toFixed(1)}"/></svg>
+      <circle cx="36" cy="36" r="32" class="bg"/><circle cx="36" cy="36" r="32" class="fg" style="--c:201.1;--off:${(201.1*(1-(full?1:on/d.need))).toFixed(1)}"/></svg>
       <div class="gb">${I.giftF}</div></div>
-    <div><div class="big">${full?`O teu <em>prémio</em> está à tua espera!`:`${miss===1?'Falta':'Faltam'} <em>${plural(miss,'visita','visitas')}</em> para o teu prémio`}</div>
-    <div class="sm">${full?'Escolhe uma opção e diz à '+esc(owner)+' na próxima marcação.':`Cada visita de ${d.min} € ou mais vale 1 carimbo.`}</div>
-    <span class="cnt">${on} de ${d.need} carimbos</span></div></div>
+    <div><div class="big">${full?(pz>1?`Tens <em>${pz} prémios</em> à tua espera!`:`O teu <em>prémio</em> está à tua espera!`):`${miss===1?'Falta':'Faltam'} <em>${plural(miss,'visita','visitas')}</em> para o teu prémio`}</div>
+    <div class="sm">${full?'Escolhe uma opção e diz à '+esc(owner)+' na próxima marcação.'+(pz&&on?` E já tens ${on} carimbo${on>1?'s':''} no cartão novo.`:''):`Cada visita de ${d.min} € ou mais vale 1 carimbo.`}</div>
+    <span class="cnt">${pz?`Cartão novo: ${on} de ${d.need}`:`${on} de ${d.need} carimbos`}</span></div></div>
   <div class="prizes anim"><div class="pt">${full?'Escolhe o teu prémio':'Ao 5.º carimbo escolhes'}</div>
     <div class="pz h"><i>${I.dropF}</i><span><b>Hidratação profunda</b>Truss</span></div>
     <div class="pz e"><i>${I.brushF}</i><span><b>Escova</b>grátis</span></div>

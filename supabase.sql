@@ -44,6 +44,7 @@ as $$
   select jsonb_build_object(
     'n',     cli ->> 'name',
     'st',    coalesce((cli ->> 'stamps')::int, 0),
+    'pz',    coalesce((cli ->> 'prize')::int, 0),
     'vis',   (select count(*) from jsonb_array_elements(coalesce(cli -> 'visits', '[]')) v
               where coalesce(v ->> 'reward', 'false') <> 'true'),
     'code',  coalesce(cli ->> 'code', ''),
@@ -70,3 +71,5 @@ $$;
 
 revoke all on function public.cartao(text) from public;
 grant execute on function public.cartao(text) to anon, authenticated;
+
+notify pgrst, 'reload schema';

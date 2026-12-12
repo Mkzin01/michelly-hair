@@ -78,7 +78,7 @@ function loadDB() {
 }
 const rkey = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'; return [...crypto.getRandomValues(new Uint8Array(7))].map(x => a[x % a.length]).join(''); };
 function save() {
-  DB.clients.forEach(c => { if (!c.key) c.key = rkey(); });
+  DB.clients.forEach(c => { if (!c.key) c.key = rkey(); settle(c); });
   try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
   catch (e) { alert('Não foi possível guardar. O armazenamento do telemóvel pode estar cheio.'); }
   markDirty();
@@ -232,10 +232,18 @@ function contactedSince(c, days) {
 }
 const weeksTxt = days => { const w = Math.max(1, Math.round(days / 7)); return plural(w, 'semana', 'semanas'); };
 const missing = c => Math.max(0, S().need - c.stamps);
+// Ao completar o cartão, o prémio fica guardado à espera (c.prize) e o cartão recomeça logo;
+// os carimbos a mais passam para o cartão novo.
+function settle(c) {
+  const n = S().need; let got = 0;
+  if (n > 0) while (c.stamps >= n) { c.stamps -= n; c.prize = (c.prize || 0) + 1; got++; }
+  return got;
+}
+const prizeTxt = p => p === 1 ? 'um prémio' : `${p} prémios`;
 function missingTxt(c, panel) {
-  const n = missing(c);
-  if (panel) return n > 0 ? `${falta(n, 'visita', 'visitas')} para o prémio.` : 'Tem um prémio à escolha à espera!';
-  return n > 0 ? `${falta(n, 'visita', 'visitas')} para o teu prémio à escolha: ${REWARD_TXT}.` : `Já tens um prémio à tua espera! Escolhe: ${REWARD_TXT}.`;
+  const n = missing(c), p = c.prize || 0;
+  if (panel) return p ? `Tem ${prizeTxt(p)} à espera. ${falta(n, 'visita', 'visitas')} para o próximo.` : `${falta(n, 'visita', 'visitas')} para o prémio.`;
+  return p ? `Tens ${prizeTxt(p)} à tua espera! Escolhe: ${REWARD_TXT}.` : `${falta(n, 'visita', 'visitas')} para o teu prémio à escolha: ${REWARD_TXT}.`;
 }
 function genCode(name) {
   const base = (name.normalize('NFD').replace(/[^\p{L}]/gu, '').toUpperCase() || 'MH').slice(0, 4);
@@ -253,7 +261,8 @@ function phoneIntl(p) {
   if (d.length === 9) d = '351' + d;
   return d;
 }
-const waUrl = (phone, text) => `https://wa.me/${phone ? phoneIntl(phone) : ''}?text=${encodeURIComponent(text)}`;
+const noEmoji = t => String(t).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{20E3}]/gu, '').replace(/[ \t]{2,}/g, ' ').replace(/ ([!?.,])/g, '$1');
+const waUrl = (phone, text) => `https://wa.me/${phone ? phoneIntl(phone) : ''}?text=${encodeURIComponent(noEmoji(text))}`;
 function openWa(phone, text) { window.open(waUrl(phone, text), '_blank', 'noopener'); }
 const sig = () => `\n— ${S().salon.includes(S().owner) ? S().salon : `${S().owner}, ${S().salon}`}`;
 
@@ -302,7 +311,7 @@ function voucherLink(v) {
 
 /* ---------- mensagens ---------- */
 const MSG = {
-  card: c => `Olá ${first(c)}! O teu cartão ${S().salon}: ${Math.min(c.stamps, S().need)}/${S().need} carimbos. ${missing(c) ? `${falta(missing(c), 'visita', 'visitas')} para o teu prémio à escolha.` : 'Já tens um prémio à tua espera!'}\n\nVê aqui o teu cartão:\n${cardLink(c)}${sig()}`,
+  card: c => `Olá ${first(c)}! O teu cartão ${S().salon}: ${c.prize ? `tens ${prizeTxt(c.prize)} à tua espera!${c.stamps ? ` E já tens ${c.stamps}/${S().need} carimbos para o próximo.` : ''}` : `${Math.min(c.stamps, S().need)}/${S().need} carimbos. ${falta(missing(c), 'visita', 'visitas')} para o teu prémio à escolha.`}\n\nVê aqui o teu cartão:\n${cardLink(c)}${sig()}`,
   recall: (c, st) => `Olá ${first(c)}! Já passaram ${weeksTxt(st.since)} desde ${(CATS[st.lv.cat] || CATS.outro).desde}. ${missingTxt(c)} Queres que te reserve um horário esta semana?${sig()}`,
   bday: c => `Feliz aniversário, ${first(c)}! Este mês é teu: tens ${S().bdayGift} até ao fim de ${MONTHS[today().getMonth()]}. Queres que te marque um horário para te mimares?${sig()}`,
   lost: (c, st) => `Olá ${first(c)}, tenho saudades tuas! Já não te vejo há ${plural(Math.max(3, Math.floor(st.since / 30)), 'mês', 'meses')}. Para voltares, guardei-te ${S().lostOffer}. Queres que te reserve um horário?${sig()}`,
@@ -347,7 +356,7 @@ async function start(fresh) {
   root.innerHTML = `<div class="lock">${logoFull(220)}<p class="caps mut" style="margin-top:14px">A carregar as clientes…</p></div>`;
   await Promise.race([reconcile(), new Promise(r => setTimeout(r, 8000))]);
   if (!AUTH) return renderLogin('A sessão terminou. Entra outra vez.');
-  if (DB.clients.some(c => !c.key)) save();
+  if (DB.clients.some(c => !c.key || c.stamps >= S().need)) save();
   if (!S().pinHash) return renderSetup();
   if (sessionStorage.getItem(SS_KEY) === '1') return renderApp();
   renderLock();
@@ -717,7 +726,7 @@ function clientList() {
     if (st.appt) tags += `<span class="tag green">Marcada ${fmtD(c.next.date)}</span>`;
     else if (st.lost) tags += '<span class="tag red">+3 meses</span>';
     else if (!st.isNew && st.toDue <= 3) tags += '<span class="tag gold">Chamar</span>';
-    if (c.stamps >= S().need) tags += '<span class="tag gold">Prémio à espera</span>';
+    if (c.prize) tags += `<span class="tag gold">${c.prize > 1 ? c.prize + ' prémios' : 'Prémio'} à espera</span>`;
     if (!canMsg(c)) tags += '<span class="tag">Sem mensagens</span>';
     return itemCard(c, sub, '', tags ? `<div class="tags">${tags}</div>` : '');
   }).join('');
@@ -748,7 +757,7 @@ function viewClient(c) {
   <div class="card feature" style="margin-top:22px">
     <div class="row between"><span class="caps champ">Cartão</span><span class="small mut">${Math.min(c.stamps, s.need)}/${s.need} carimbos</span></div>
     ${stampsHtml(c, true)}
-    ${c.stamps >= s.need ? `<button class="btn primary block" data-act="reward" data-id="${c.id}">${ICON.gift}Oferecer prémio</button>` : `<p class="center serif mut" style="font-style:italic;font-size:17px">${missingTxt(c, true)}</p>`}
+    ${c.prize ? `<button class="btn primary block" data-act="reward" data-id="${c.id}">${ICON.gift}Oferecer prémio${c.prize > 1 ? ` (${c.prize} à espera)` : ''}</button>` : ''}<p class="center serif mut" style="font-style:italic;font-size:17px${c.prize ? ';margin-top:10px' : ''}">${missingTxt(c, true)}</p>
     <div class="grid2" style="margin-top:12px">
       <button class="btn primary" data-act="close" data-id="${c.id}">${ICON.stamp}Carimbo</button>
       <button class="btn wa" data-act="sendCard" data-id="${c.id}">Enviar cartão</button>
@@ -893,7 +902,7 @@ function viewMore() {
     <button class="btn block" data-act="logout">Sair da conta neste dispositivo</button>
     <button class="btn danger block" data-act="wipe">Apagar todos os dados (também na conta)</button>
   </div></div>
-  <p class="tiny mut center" style="margin:24px 0 8px">${esc(s.salon)} · fidelização · os dados ficam na tua conta e só tu os vês.</p>`;
+  <p class="tiny mut center" style="margin:24px 0 8px">${esc(s.salon)} · fidelização · os dados ficam na tua conta e só tu os vês · versão 12</p>`;
 }
 
 /* ---------- folha (bottom sheet) ---------- */
@@ -976,7 +985,7 @@ const ACT = {
           if (!ref) return toast('Código de indicação não encontrado.');
           c.refBy = ref.code; c.stamps = 1;
           c.visits.push({ id: uid(), date: iso(today()), t: Date.now(), cat: 'outro', desc: `Oferta de boas-vindas (indicação de ${first(ref)})`, value: 0, bonus: true, reward: true });
-          ref.stamps += 1; ref.refs = (ref.refs || 0) + 1;
+          ref.stamps += 1; ref.refs = (ref.refs || 0) + 1; settle(ref);
           ref.visits.push({ id: uid(), date: iso(today()), t: Date.now(), cat: 'outro', desc: `Indicou ${first(c)}`, value: 0, bonus: true, reward: true });
         }
         DB.clients.push(c); save(); render();
@@ -1052,20 +1061,21 @@ const ACT = {
         c.visits.push({ id: uid(), date: d.date, t: Date.now(), cat: d.cat, desc: d.desc.trim(), note: d.note.trim(), value, stamp });
         sortVisits(c);
         if (stamp) c.stamps += 1;
+        const earned = settle(c) > 0;
         if (c.next && c.next.date <= iso(today())) c.next = null;
         c.snooze = null; c.contacted = null;
         save(); render();
-        ACT.afterVisit(c.id, { stamp, newVip: !wasVip && isVip(c) });
+        ACT.afterVisit(c.id, { stamp, earned, newVip: !wasVip && isVip(c) });
       };
     });
   },
 
   afterVisit(id, info) {
-    const c = byId(id), s = S(), full = c.stamps >= s.need;
+    const c = byId(id), s = S(), full = !!info.earned;
     if (full || info.newVip) setTimeout(confetti, 450);
     openSheet(`<p class="title center">${info.stamp ? 'Carimbo <em>adicionado</em>' : 'Visita <em>registada</em>'}</p>
-      ${stampsHtml(c, true)}
-      <p class="center mut">${full ? `<b class="champ" style="font-weight:600">Cartão completo!</b> ${esc(first(c))} ganhou um prémio à escolha.` : `${esc(first(c))} tem ${Math.min(c.stamps, s.need)}/${s.need}. ${missingTxt(c, true)}`}</p>
+      ${stampsHtml(full ? { stamps: s.need } : c, true)}
+      <p class="center mut">${full ? `<b class="champ" style="font-weight:600">Cartão completo!</b> ${esc(first(c))} ganhou um prémio à escolha. O cartão novo começa já${c.stamps ? ` (com ${c.stamps} carimbo)` : ''}.` : `${esc(first(c))} tem ${Math.min(c.stamps, s.need)}/${s.need}. ${missingTxt(c, true)}`}</p>
       ${info.newVip ? `<div class="note center"><b>${esc(first(c))} passou a Cliente Dourada.</b><br>Tem prioridade na agenda a partir de hoje.</div>` : ''}
       <div class="foot">
         ${full ? `<button class="btn primary block" data-act="reward" data-id="${c.id}">${ICON.gift}Oferecer prémio</button>` : ''}
@@ -1078,22 +1088,22 @@ const ACT = {
   },
 
   reward(id) {
-    const c = byId(id), s = S();
-    if (c.stamps < s.need) return;
+    const c = byId(id);
+    if (!c.prize) return;
     openSheet(`<p class="title">Prémio da <em>${esc(first(c))}</em></p>
-      <p class="mut" style="margin-top:6px">Ela escolhe uma opção. O cartão recomeça depois.</p>
+      <p class="mut" style="margin-top:6px">Ela escolhe uma opção. Os carimbos do cartão novo não mudam.</p>
       <div class="foot">${REWARDS.map((r, i) => `<button class="btn ${i ? 'outline' : 'primary'} block" data-act="giveReward" data-id="${c.id}|${i}">${ICON.gift}${esc(r.l)}</button>`).join('')}
       <button class="btn ghost block" data-close>Cancelar</button></div>`);
   },
 
   giveReward(ids) {
     const [id, i] = ids.split('|'), c = byId(id), s = S(), r = REWARDS[Number(i)];
-    if (!c || !r || c.stamps < s.need) return;
-    c.stamps -= s.need; c.rewards = (c.rewards || 0) + 1;
+    if (!c || !r || !c.prize) return;
+    c.prize -= 1; c.rewards = (c.rewards || 0) + 1;
     c.visits.push({ id: uid(), date: iso(today()), t: Date.now(), cat: r.cat, desc: `${r.l} (oferta do cartão)`, value: 0, reward: true });
     save(); render(); closeSheet(true); setTimeout(confetti, 300);
     setTimeout(() => openSheet(`<p class="title center">Prémio <em>oferecido</em></p>
-      <p class="center mut">${esc(r.l)}. O cartão da ${esc(first(c))} recomeçou${c.stamps ? ` (já tem ${c.stamps} carimbo)` : ''}.</p>
+      <p class="center mut">${esc(r.l)} oferecido.${c.prize ? ` Ainda tem ${prizeTxt(c.prize)} à espera.` : ''} Cartão atual da ${esc(first(c))}: ${c.stamps}/${s.need}.</p>
       ${stampsHtml(c, true)}
       <div class="note"><b>Este é o melhor momento para pedir uma avaliação no Google:</b> ela acabou de receber um mimo e está contente.</div>
       <div class="foot">
@@ -1222,8 +1232,8 @@ const ACT = {
     const [cid, vid] = ids.split('|'); const c = byId(cid); const v = c.visits.find(x => x.id === vid);
     if (!confirm('Apagar este registo do histórico?')) return;
     c.visits = c.visits.filter(x => x.id !== vid);
-    if (v.stamp || v.bonus) c.stamps = Math.max(0, c.stamps - 1);
-    else if (v.reward) { c.stamps += S().need; c.rewards = Math.max(0, (c.rewards || 0) - 1); }
+    if (v.stamp || v.bonus) { if (c.stamps > 0) c.stamps -= 1; else if (c.prize) { c.prize -= 1; c.stamps = S().need - 1; } }
+    else if (v.reward) { c.prize = (c.prize || 0) + 1; c.rewards = Math.max(0, (c.rewards || 0) - 1); }
     save(); render();
   },
   delClient(id) {
