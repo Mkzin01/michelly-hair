@@ -23,12 +23,15 @@
 
   /* passe estilo Wallet */
   .pass-wrap{perspective:1100px;margin:4px 0 0}
+  .flip{position:relative;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(calc(var(--ry,0deg) + var(--f,0deg)));transition:transform .8s var(--spring);animation:passIn .9s var(--spring) both;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .flip.flipped{--f:180deg}
+  .flip.touch{transition:transform .1s linear}
+  .pass{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  .pass.back{position:absolute;inset:0;transform:rotateY(180deg);display:flex;flex-direction:column}
   .pass{position:relative;border-radius:22px;padding:20px 20px 18px;color:#fff;overflow:hidden;
     background:radial-gradient(120% 90% at 100% 0%,#2a2620 0%,transparent 55%),linear-gradient(160deg,#1c1b19 0%,#0b0b0b 60%,#151412 100%);
     box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 24px 50px -18px rgba(0,0,0,.55),0 8px 20px -10px rgba(0,0,0,.4);
-    transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s var(--spring);transform-style:preserve-3d;
-    animation:passIn .9s var(--spring) both}
-  .pass.touch{transition:transform .08s linear}
+  }
   .pass:before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(140deg,rgba(233,207,150,.65),rgba(233,207,150,.08) 40%,rgba(233,207,150,.4));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
   .pass:after{content:"";position:absolute;top:-50%;left:-80%;width:60%;height:200%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.13),transparent);transform:rotate(18deg);animation:shine 6s ease-in-out 1.2s infinite;pointer-events:none}
   @keyframes passIn{from{opacity:0;transform:translateY(50px) rotateX(24deg) scale(.94)}to{opacity:1;transform:none}}
@@ -44,7 +47,47 @@
   .pass .stamps.big .stamp{width:min(54px,15vw);height:min(54px,15vw);border-color:rgba(255,255,255,.22);color:rgba(255,255,255,.35)}
   .pass .stamps.big .stamp.on{box-shadow:0 0 0 1.5px #d4b47a,0 6px 16px rgba(0,0,0,.5)}
   .pass .stamps.big .stamp.last:not(.on){border-color:rgba(212,180,122,.7);color:#d4b47a}
-  .pass .stamps.big .stamp.last.on{animation:pop .55s var(--spring) both,glow 2.2s ease-in-out 1.2s infinite;animation-delay:calc(var(--i) * 90ms + 150ms),1.4s}
+  /* carimbos: entram um a um como se fossem carimbados */
+  .pass .stamps.big .stamp{position:relative;transition:transform .3s var(--spring)}
+  .pass .stamps.big .stamp.on{animation:stampIn .55s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--i) * 230ms + 650ms)}
+  .pass .stamps.big .stamp.on:after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid #e2c78e;opacity:0;animation:ripple .7s ease-out both;animation-delay:calc(var(--i) * 230ms + 900ms);pointer-events:none}
+  @keyframes stampIn{0%{opacity:0;transform:scale(1.9) rotate(-28deg)}55%{opacity:1;transform:scale(.86) rotate(4deg)}80%{transform:scale(1.06) rotate(-1deg)}100%{opacity:1;transform:none}}
+  @keyframes ripple{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.8)}}
+  .pass .stamps.big .stamp.last.on{animation:stampIn .55s cubic-bezier(.2,1.4,.4,1) both,glow 2.2s ease-in-out infinite;animation-delay:calc(var(--i) * 230ms + 650ms),calc(var(--i) * 230ms + 1300ms)}
+  .pass .stamps.big .stamp.bump{transform:scale(1.18) rotate(-8deg)}
+  /* próximo carimbo: anel tracejado a rodar e a pulsar */
+  .pass .stamps.big .stamp.next{border-color:transparent;color:#e2c78e;animation:nextPulse 2s ease-in-out 1.8s infinite}
+  .pass .stamps.big .stamp.next:before{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px dashed rgba(226,199,142,.85);animation:spin 9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes nextPulse{0%,100%{box-shadow:0 0 0 0 rgba(226,199,142,0)}50%{box-shadow:0 0 0 6px rgba(226,199,142,.14)}}
+  .pass .stamps.big .stamp.last:not(.on) svg{animation:twinkle 2.4s ease-in-out infinite}
+  @keyframes twinkle{0%,100%{transform:scale(1) rotate(0);opacity:.75}50%{transform:scale(1.25) rotate(20deg);opacity:1}}
+  /* faíscas ao tocar num carimbo */
+  .spk{position:absolute;width:5px;height:5px;border-radius:50%;background:#f0d9a6;left:50%;top:50%;pointer-events:none;animation:spk .6s ease-out forwards}
+  @keyframes spk{from{transform:translate(-50%,-50%);opacity:1}to{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(.3);opacity:0}}
+  /* nome com brilho dourado */
+  .pass .name{background:linear-gradient(100deg,#fff 0%,#fff 40%,#f3dca8 50%,#fff 60%,#fff 100%);background-size:250% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent;animation:nameShine 2.4s ease-in-out 1s both}
+  @keyframes nameShine{to{background-position:-50% 0}}
+  /* barra com brilho a passar */
+  .pass .prog i{position:relative;overflow:hidden}
+  .pass .prog i:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);transform:translateX(-100%);animation:barShine 2.6s ease-in-out 2.4s infinite}
+  @keyframes barShine{0%{transform:translateX(-100%)}45%,100%{transform:translateX(100%)}}
+  /* partículas douradas a flutuar */
+  .dust{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
+  .dust i{position:absolute;bottom:-6px;width:3px;height:3px;border-radius:50%;background:#e8cf98;box-shadow:0 0 6px #e8cf98;opacity:0;animation:float var(--d) linear var(--w) infinite}
+  @keyframes float{0%{transform:translateY(0);opacity:0}15%{opacity:.8}100%{transform:translate(var(--x),-190px);opacity:0}}
+  /* verso do cartão */
+  .back .bt{font-family:var(--serif);font-size:22px;font-weight:500;margin-top:8px}
+  .back ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px;font-size:13.5px;color:rgba(255,255,255,.85)}
+  .back li{display:flex;gap:10px;align-items:center}
+  .back li b{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(226,199,142,.18);color:#e8cf98;font-family:var(--round);font-size:12px}
+  .back .bcode{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;padding-top:10px}
+  .back .bcode .v{font-family:ui-monospace,Menlo,monospace;font-size:17px;letter-spacing:.14em;font-weight:600;color:#f3dca8}
+  .back .turn{font-size:11.5px;color:rgba(255,255,255,.45)}
+  .fliphint{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:9px;font-size:12px;color:var(--label3);transition:opacity .4s}
+  .fliphint svg{width:14px;height:14px;animation:spin 3s linear infinite}
+  .fliphint.gone{opacity:0;height:0;margin:0;overflow:hidden}
+  @media (prefers-reduced-motion:reduce){.flip,.pass *,.pass *:before,.pass *:after{animation:none!important;transition:none!important}.pass .name{color:#fff}}
   @keyframes glow{0%,100%{box-shadow:0 0 0 1.5px #d4b47a,0 0 0 rgba(212,180,122,0)}50%{box-shadow:0 0 0 1.5px #d4b47a,0 0 22px rgba(212,180,122,.75)}}
   .pass .prog{height:4px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
   .pass .prog i{display:block;height:100%;background:linear-gradient(90deg,#e8cf98,#b8925a);border-radius:4px;animation:fillbar 1.4s var(--spring) .5s both}
@@ -226,6 +269,7 @@ const I={
   brushF:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.6" y="1.8" width="12.8" height="13.4" rx="6.2" fill="#fff" fill-opacity=".96"/><g fill="#e0688f"><circle cx="9.4" cy="5.6" r="1"/><circle cx="12" cy="4.9" r="1"/><circle cx="14.6" cy="5.6" r="1"/><circle cx="8.6" cy="8.5" r="1"/><circle cx="12" cy="8.2" r="1"/><circle cx="15.4" cy="8.5" r="1"/><circle cx="9.6" cy="11.4" r="1"/><circle cx="12" cy="11.6" r="1"/><circle cx="14.4" cy="11.4" r="1"/></g><path d="M10.4 14.6h3.2l-.5 6.6a1 1 0 0 1-1 .9h-.2a1 1 0 0 1-1-.9z" fill="#fff"/></svg>',
   tagF:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.3V4.6A1.6 1.6 0 0 1 4.6 3h7.7l8.3 8.3a1.6 1.6 0 0 1 0 2.3l-7 7a1.6 1.6 0 0 1-2.3 0z" fill="#fff" fill-opacity=".95"/><circle cx="7.6" cy="7.6" r="1.5" fill="#b08a52"/><text x="13.6" y="16" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-size="6.6" font-weight="800" fill="#9a7640" transform="rotate(-45 13.6 13.6)">€</text></svg>',
   google:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.09A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.43.34-2.09V7.07H2.18A11 11 0 0 0 1 12c0 1.78.43 3.45 1.18 4.93z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A10.6 10.6 0 0 0 12 1 11 11 0 0 0 2.18 7.07l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/></svg>',
+  turn:P('<path d="M4.5 12a7.5 7.5 0 0 1 13-5.1M19.5 12a7.5 7.5 0 0 1-13 5.1"/><path d="M17.8 3.5v3.7h-3.7M6.2 20.5v-3.7h3.7"/>'),
   shield:P('<path d="M12 3.5l7 2.8v5.4c0 4.3-2.9 7.6-7 8.8-4.1-1.2-7-4.5-7-8.8V6.3z"/><path d="M9 12l2.2 2.2L15.5 10"/>'),
   wa:`<svg class="i wa-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>`,
   gift:P('<rect x="4" y="9" width="16" height="11" rx="1"/><path d="M3.5 9h17M12 9v11M12 9c-1.5-3.5-5-4-5-1.8C7 9 12 9 12 9zm0 0c1.5-3.5 5-4 5-1.8C17 9 12 9 12 9z"/>'),
@@ -303,20 +347,33 @@ function renderCard(d){
   <div class="masthead anim-in"><div><div class="eyebrow">${hello}</div><div class="t">${esc(first)}</div></div>
     <img class="logo-img" src="mono.jpg" width="44" height="44" alt="Michelly Hair"></div>
 
-  <div class="pass-wrap"><div class="pass" id="pass">
+  <div class="pass-wrap"><div class="flip" id="flip" role="button" tabindex="0" aria-label="Virar o cartão">
+  <div class="pass front" id="pass">
+    <div class="dust">${Array.from({length:9},()=>`<i style="left:${(Math.random()*95).toFixed(1)}%;--d:${(5+Math.random()*5).toFixed(1)}s;--w:${(Math.random()*6).toFixed(1)}s;--x:${((Math.random()-.5)*40).toFixed(0)}px"></i>`).join('')}</div>
     <img class="wm logo-dark" src="mono.jpg" alt="">
     <div class="hd"><img class="logo-dark" src="mono.jpg" width="34" height="34" alt=""><span class="nm">MICHELLY HAIR</span>
       <span class="lvl${vip?' vip':''}">${vip?'DOURADA':'CLIENTE'}</span></div>
     <div style="margin-top:18px" class="lb">Cartão de fidelização</div>
     <div class="name">${esc(d.n)}</div>
-    <div class="stamps big" aria-label="${on} de ${d.need} carimbos">${Array.from({length:d.need},(_,i)=>`<i class="stamp${i<on?' on':''}${i===d.need-1?' last':''}" style="--i:${i}">${i===d.need-1?I.spark:i+1}</i>`).join('')}</div>
-    <div class="prog"><i style="width:${on/d.need*100}%"></i></div>
+    <div class="stamps big" aria-label="${on} de ${d.need} carimbos">${Array.from({length:d.need},(_,i)=>`<i class="stamp${i<on?' on':''}${i===on&&!full?' next':''}${i===d.need-1?' last':''}" style="--i:${i}">${i===d.need-1?I.spark:i+1}</i>`).join('')}</div>
+    <div class="prog"><i style="width:${on/d.need*100}%;animation-duration:${.6+on*.23}s;animation-delay:.65s"></i></div>
     <div class="fields">
-      <div><div class="lb">Carimbos</div><div class="v">${on}/${d.need}</div></div>
-      <div><div class="lb">Visitas</div><div class="v">${d.vis}</div></div>
+      <div><div class="lb">Carimbos</div><div class="v"><span data-to="${on}">0</span>/${d.need}</div></div>
+      <div><div class="lb">Visitas</div><div class="v"><span data-to="${d.vis}">0</span></div></div>
       <div><div class="lb">Código</div><div class="v" style="font-size:15px;letter-spacing:.04em">${esc(d.code)}</div></div>
     </div>
+  </div>
+  <div class="pass back" aria-hidden="true">
+    <img class="wm logo-dark" src="mono.jpg" alt="">
+    <div class="hd"><img class="logo-dark" src="mono.jpg" width="28" height="28" alt=""><span class="nm">MICHELLY HAIR</span></div>
+    <div class="bt">Como funciona</div>
+    <ol><li><b>1</b>Cada visita de ${d.min} € ou mais vale 1 carimbo</li>
+      <li><b>${d.need}</b>Ao ${d.need}.º carimbo escolhes o teu prémio</li>
+      <li><b>${d.vipAt}</b>Com ${d.vipAt} visitas passas a Cliente Dourada</li></ol>
+    <div class="bcode"><div><div class="lb">O teu código</div><div class="v">${esc(d.code)}</div></div><span class="turn">Toca para voltar</span></div>
+  </div>
   </div></div>
+  <div class="fliphint" id="fliphint">${I.turn}Toca no cartão para ver como funciona</div>
 
   <div class="goal anim${full?' full':''}">
     <div class="gring"><svg class="r" viewBox="0 0 72 72" aria-hidden="true"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8cf98"/><stop offset="1" stop-color="#a8844b"/></linearGradient></defs>
@@ -370,7 +427,25 @@ function renderCard(d){
   </div>`;
   document.getElementById('share').onclick=async()=>{const t=shareTxt;if(navigator.share){try{await navigator.share({text:t})}catch(e){}}else{location.href=wa('',t)}};
   document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(d.code);toast('Código copiado')}catch(e){toast(d.code)}};
-  tilt(document.getElementById('pass'));
+  const flip=document.getElementById('flip'), hint=document.getElementById('fliphint');
+  try{ if(localStorage.getItem('mh_flipped')) hint.classList.add('gone') }catch(e){}
+  tilt(flip);
+  const turn=()=>{flip.classList.remove('touch');flip.classList.toggle('flipped');hint.classList.add('gone');try{localStorage.setItem('mh_flipped','1')}catch(e){}};
+  flip.addEventListener('click',e=>{ if(e.target.closest('.stamp.on')) return; turn(); });
+  flip.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();turn()} });
+  // tocar num carimbo: salta e solta faíscas douradas
+  flip.querySelectorAll('.stamp.on').forEach(st=>st.addEventListener('click',e=>{
+    e.stopPropagation(); st.classList.add('bump'); setTimeout(()=>st.classList.remove('bump'),220);
+    for(let k=0;k<10;k++){const a=k/10*Math.PI*2,r=22+Math.random()*14,sp=document.createElement('i');sp.className='spk';
+      sp.style.setProperty('--x',(Math.cos(a)*r).toFixed(1)+'px');sp.style.setProperty('--y',(Math.sin(a)*r).toFixed(1)+'px');st.append(sp);setTimeout(()=>sp.remove(),650)}
+    try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
+  }));
+  // números a contar ao mesmo ritmo dos carimbos
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  flip.querySelectorAll('[data-to]').forEach(el=>{const to=+el.dataset.to; if(still||!to){el.textContent=to;return}
+    const dur=Math.max(500,on*230), t0=performance.now()+650;
+    const step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/dur)); el.textContent=Math.round(to*(1-Math.pow(1-k,3))); if(k<1) requestAnimationFrame(step)};
+    requestAnimationFrame(step)});
   if(full) setTimeout(confetti,900);
 }
 
