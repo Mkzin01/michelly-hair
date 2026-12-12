@@ -4,5 +4,7 @@
 // need: carimbos para o prémio · min: valor mínimo (€) para carimbo · vip: visitas para Cliente Dourada
 var SALAO = { n: 'Michelly Hair', o: 'Michelly', ph: '', ig: '', rv: '', need: 5, min: 30, vip: 10 };
 // Códigos curtos das categorias de serviço (usados no link)
+// Supabase: endereço do projeto e chave pública (os dados estão protegidos pelas regras de acesso)
+var SB = { url: 'https://wdatrcpencnctnyavmcs.supabase.co', key: 'sb_publishable_qAs5OqfFMHQty2x8SVVCOw_7h_PyKM2' };
 var CAT_CODE = { coloracao: 'c', madeixas: 'm', balayage: 'b', alisamento: 'a', tratamento: 't', corte: 'k', outro: 'o' };
 var CAT_NAME = { c: 'Coloração', m: 'Madeixas', b: 'Balayage', a: 'Alisamento', t: 'Tratamento', k: 'Corte / Brushing', o: 'Outro serviço' };

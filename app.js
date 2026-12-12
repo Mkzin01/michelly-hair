@@ -76,15 +76,16 @@ function loadDB() {
   d.clients.forEach(c => { c.visits = (c.visits || []).sort((x, y) => x.date.localeCompare(y.date) || (x.t || 0) - (y.t || 0)); });
   return d;
 }
+const rkey = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'; return [...crypto.getRandomValues(new Uint8Array(7))].map(x => a[x % a.length]).join(''); };
 function save() {
+  DB.clients.forEach(c => { if (!c.key) c.key = rkey(); });
   try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
   catch (e) { alert('Não foi possível guardar. O armazenamento do telemóvel pode estar cheio.'); }
   markDirty();
 }
 
 /* ---------- nuvem (Supabase): login e sincronização ---------- */
-const SB_URL = 'https://wdatrcpencnctnyavmcs.supabase.co';
-const SB_KEY = 'sb_publishable_qAs5OqfFMHQty2x8SVVCOw_7h_PyKM2'; // chave pública: os dados estão protegidos pelas regras RLS
+const SB_URL = SB.url, SB_KEY = SB.key; // em salao.js; chave pública: os dados estão protegidos pelas regras RLS
 const AUTH_KEY = 'mh_auth', SYNC_KEY = 'mh_sync', EMAIL_KEY = 'mh_email';
 const readJ = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 function hasData(d) { return !!(d.clients.length || d.vouchers.length || d.settings.pinHash); }
@@ -278,7 +279,13 @@ function b64text(t) {
   let bin = ''; bytes.forEach(b => { bin += String.fromCharCode(b); });
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
+// Link curto: o cartão é lido ao vivo da conta (função cartao no Supabase), por isso está sempre atualizado
 function cardLink(c) {
+  if (!c.key) { c.key = rkey(); save(); }
+  return baseUrl() + 'c#' + c.key;
+}
+// Formato antigo (dados dentro do link), já não é usado nas mensagens
+function cardLinkFull(c) {
   const s = S();
   const nx = hasFuture(c) ? [d36(c.next.date), (c.next.time || '').replace(':', ''), svcCode(c.next.desc, c.next.cat)].join(',') : '';
   const hist = c.visits.slice(-6).reverse().map(v => [d36(v.date), svcCode(v.desc && v.desc.replace(/\s*\(oferta do cartão\)/i, ''), v.cat)].concat(v.reward ? ['1'] : []).join(',')).join('|');
@@ -295,17 +302,17 @@ function voucherLink(v) {
 
 /* ---------- mensagens ---------- */
 const MSG = {
-  card: c => `Olá ${first(c)}! ✨ O teu cartão ${S().salon}: ${Math.min(c.stamps, S().need)}/${S().need} carimbos. ${missing(c) ? `${falta(missing(c), 'visita', 'visitas')} para o teu prémio à escolha.` : 'Já tens um prémio à tua espera!'}\n\nVê aqui o teu cartão:\n${cardLink(c)}${sig()}`,
-  recall: (c, st) => `Olá ${first(c)}! Já passaram ${weeksTxt(st.since)} desde ${(CATS[st.lv.cat] || CATS.outro).desde}. ${missingTxt(c)} Queres que te reserve um horário esta semana? ✨${sig()}`,
-  bday: c => `Feliz aniversário, ${first(c)}! ✨ Este mês é teu: tens ${S().bdayGift} até ao fim de ${MONTHS[today().getMonth()]}. Queres que te marque um horário para te mimares?${sig()}`,
-  lost: (c, st) => `Olá ${first(c)}, tenho saudades tuas! ✨ Já não te vejo há ${plural(Math.max(3, Math.floor(st.since / 30)), 'mês', 'meses')}. Para voltares, guardei-te ${S().lostOffer}. Queres que te reserve um horário?${sig()}`,
-  remind: c => `Olá ${first(c)}! Só para lembrar: amanhã, ${fmtLong(c.next.date)}${c.next.time ? `, às ${c.next.time}` : ''}, tens marcação no ${S().salon}${c.next.desc || c.next.cat ? ` (${c.next.desc || (CATS[c.next.cat] || CATS.outro).l})` : ''}. Se não puderes vir, avisa-me por favor para eu dar a vaga a outra cliente. Até amanhã! ✨`,
-  confirm: c => `Olá ${first(c)}! Ficou marcado: ${fmtLong(c.next.date)}${c.next.time ? ` às ${c.next.time}` : ''}${c.next.desc || c.next.cat ? ` — ${c.next.desc || (CATS[c.next.cat] || CATS.outro).l}` : ''}. Na véspera envio-te um lembrete. Até lá! ✨${sig()}`,
-  review: c => `Obrigada pela visita, ${first(c)}! ✨ Se gostaste do resultado, deixas-me uma avaliação no Google? Demora 30 segundos e ajuda imenso um salão pequeno como o meu:\n${S().review}`,
-  vaga: (c, slot, st) => `Olá ${first(c)}! Tenho uma vaga ${slot} e lembrei-me logo de ti — já está quase na altura ${(CATS[st.lv.cat] || CATS.outro).da}. Queres ficar com ela? É para quem responder primeiro ☺${sig()}`,
-  consent: name => `Olá ${name || ''}! Sou a ${S().owner}, do ${S().salon} ✨ Para te dar o cartão de fidelização (${S().need} visitas = ${REWARD_TXT}), preciso da tua autorização para guardar o teu nome, telemóvel, data de aniversário e o histórico dos serviços, e para te enviar lembretes e ofertas por WhatsApp. Os dados ficam só comigo, não são partilhados com ninguém, e podes pedir para os ver ou apagar quando quiseres. Respondes "SIM" para aceitar?`,
-  thanksRef: (ref, friend) => `Olá ${first(ref)}! Obrigada por me trazeres a ${first(friend)} ✨ Ganhaste 1 carimbo extra no teu cartão!\n\n${cardLink(ref)}${sig()}`,
-  vip: c => `${first(c)}, chegaste às ${S().vipAt} visitas! ✨ A partir de hoje és Cliente Dourada do ${S().salon}: tens prioridade na agenda e és a primeira a saber das vagas. Obrigada pela confiança ✨${sig()}`,
+  card: c => `Olá ${first(c)}! O teu cartão ${S().salon}: ${Math.min(c.stamps, S().need)}/${S().need} carimbos. ${missing(c) ? `${falta(missing(c), 'visita', 'visitas')} para o teu prémio à escolha.` : 'Já tens um prémio à tua espera!'}\n\nVê aqui o teu cartão:\n${cardLink(c)}${sig()}`,
+  recall: (c, st) => `Olá ${first(c)}! Já passaram ${weeksTxt(st.since)} desde ${(CATS[st.lv.cat] || CATS.outro).desde}. ${missingTxt(c)} Queres que te reserve um horário esta semana?${sig()}`,
+  bday: c => `Feliz aniversário, ${first(c)}! Este mês é teu: tens ${S().bdayGift} até ao fim de ${MONTHS[today().getMonth()]}. Queres que te marque um horário para te mimares?${sig()}`,
+  lost: (c, st) => `Olá ${first(c)}, tenho saudades tuas! Já não te vejo há ${plural(Math.max(3, Math.floor(st.since / 30)), 'mês', 'meses')}. Para voltares, guardei-te ${S().lostOffer}. Queres que te reserve um horário?${sig()}`,
+  remind: c => `Olá ${first(c)}! Só para lembrar: amanhã, ${fmtLong(c.next.date)}${c.next.time ? `, às ${c.next.time}` : ''}, tens marcação no ${S().salon}${c.next.desc || c.next.cat ? ` (${c.next.desc || (CATS[c.next.cat] || CATS.outro).l})` : ''}. Se não puderes vir, avisa-me por favor para eu dar a vaga a outra cliente. Até amanhã!`,
+  confirm: c => `Olá ${first(c)}! Ficou marcado: ${fmtLong(c.next.date)}${c.next.time ? ` às ${c.next.time}` : ''}${c.next.desc || c.next.cat ? ` — ${c.next.desc || (CATS[c.next.cat] || CATS.outro).l}` : ''}. Na véspera envio-te um lembrete. Até lá!${sig()}`,
+  review: c => `Obrigada pela visita, ${first(c)}! Se gostaste do resultado, deixas-me uma avaliação no Google? Demora 30 segundos e ajuda imenso um salão pequeno como o meu:\n${S().review}`,
+  vaga: (c, slot, st) => `Olá ${first(c)}! Tenho uma vaga ${slot} e lembrei-me logo de ti — já está quase na altura ${(CATS[st.lv.cat] || CATS.outro).da}. Queres ficar com ela? É para quem responder primeiro!${sig()}`,
+  consent: name => `Olá ${name || ''}! Sou a ${S().owner}, do ${S().salon}. Para te dar o cartão de fidelização (${S().need} visitas = ${REWARD_TXT}), preciso da tua autorização para guardar o teu nome, telemóvel, data de aniversário e o histórico dos serviços, e para te enviar lembretes e ofertas por WhatsApp. Os dados ficam só comigo, não são partilhados com ninguém, e podes pedir para os ver ou apagar quando quiseres. Respondes "SIM" para aceitar?`,
+  thanksRef: (ref, friend) => `Olá ${first(ref)}! Obrigada por me trazeres a ${first(friend)}! Ganhaste 1 carimbo extra no teu cartão!\n\n${cardLink(ref)}${sig()}`,
+  vip: c => `${first(c)}, chegaste às ${S().vipAt} visitas! A partir de hoje és Cliente Dourada do ${S().salon}: tens prioridade na agenda e és a primeira a saber das vagas. Obrigada pela confiança!${sig()}`,
 };
 
 /* ---------- PIN ---------- */
@@ -340,6 +347,7 @@ async function start(fresh) {
   root.innerHTML = `<div class="lock">${logoFull(220)}<p class="caps mut" style="margin-top:14px">A carregar as clientes…</p></div>`;
   await Promise.race([reconcile(), new Promise(r => setTimeout(r, 8000))]);
   if (!AUTH) return renderLogin('A sessão terminou. Entra outra vez.');
+  if (DB.clients.some(c => !c.key)) save();
   if (!S().pinHash) return renderSetup();
   if (sessionStorage.getItem(SS_KEY) === '1') return renderApp();
   renderLock();
@@ -1194,7 +1202,7 @@ const ACT = {
   sendVoucher(code) {
     const v = DB.vouchers.find(x => x.code === code);
     const link = voucherLink({ c: v.code, w: v.what, f: v.from, to: v.to, m: v.msg, u: v.until });
-    const text = `Olá ${v.from.split(/\s+/)[0]}! ✨ Aqui está o vale-oferta para a ${v.to}: ${v.what}.\nBasta reencaminhares esta mensagem para ela:\n\n🎁 ${link}${sig()}`;
+    const text = `Olá ${v.from.split(/\s+/)[0]}! Aqui está o vale-oferta para a ${v.to}: ${v.what}.\nBasta reencaminhares esta mensagem para ela:\n\n${link}${sig()}`;
     openSheet(`<p class="title">Vale ${esc(v.code)}</p><p class="mut">${esc(v.what)} · para ${esc(v.to)}</p>
       <div class="foot">
         ${v.phone ? `<button class="btn wa block" id="vwa">Enviar a ${esc(v.from)} por WhatsApp</button>` : ''}
@@ -1203,7 +1211,7 @@ const ACT = {
         <button class="btn ghost block" data-close>Fechar</button></div>`, sh => {
       const w = $('#vwa', sh); if (w) w.onclick = () => openWa(v.phone, text);
       $('#vshare', sh).onclick = async () => {
-        if (navigator.share) { try { await navigator.share({ title: 'Vale-oferta ' + S().salon, text: `🎁 Vale-oferta para ${v.to}: ${v.what}`, url: link }); } catch (e) { /* cancelado */ } }
+        if (navigator.share) { try { await navigator.share({ title: 'Vale-oferta ' + S().salon, text: `Vale-oferta para ${v.to}: ${v.what}`, url: link }); } catch (e) { /* cancelado */ } }
         else { await navigator.clipboard?.writeText(link); toast('Link copiado.'); }
       };
     });

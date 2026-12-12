@@ -9,9 +9,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Michelly Hair">
-<meta property="og:title" content="O teu cartão Michelly Hair">
-<meta property="og:description" content="Carimbos, próxima marcação e ofertas.">
-<meta property="og:image" content="icon-512.png">
+<meta property="og:title" content="O teu cartão de fidelização">
+<meta property="og:description" content="Michelly Hair · carimbos, prémios e próxima marcação">
+<meta property="og:image" content="og-cartao.png">
+<meta property="og:image:width" content="256">
+<meta property="og:image:height" content="256">
 <title>Cartão Michelly Hair</title>
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -236,7 +238,7 @@
 <body>
 <div class="wrap" id="app"></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="salao.js?v=1"></script>
+<script src="salao.js?v=2"></script>
 <script>
 'use strict';
 const MONTHS=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
@@ -326,10 +328,35 @@ function parse(h){
   if(m) return decode(m[2]);
   return decodeShort(h);
 }
+// Link curto (#Ab3xK9q): o cartão é lido ao vivo da conta do salão e está sempre atualizado
+const LIVE=/^[A-Za-z0-9]{7,12}$/;
+const intl=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.length===9)d='351'+d;return d};
+const svcOf=v=>v.desc||svcName(CAT_CODE[v.cat]||'o');
+function liveToD(j){
+  const sl=j.sl||{};
+  return {t:'c',live:1,n:j.n||'',st:+j.st||0,vis:+j.vis||0,code:j.code||'',need:+j.need||+SALAO.need,min:+j.min||+SALAO.min,vipAt:+j.vipAt||+SALAO.vip,
+    nx:j.nx?{d:j.nx.d,h:j.nx.h||'',s:svcOf(j.nx)}:null,
+    h:(j.h||[]).map(v=>({d:v.d,s:svcOf(v),r:v.r?1:0})),u:j.u||null,
+    sl:{n:sl.n||SALAO.n,o:sl.o||SALAO.o,ph:intl(sl.ph)||SALAO.ph,ig:(sl.ig||SALAO.ig||'').replace(/^@/,''),rv:sl.rv||SALAO.rv}};
+}
+const note=t=>`<div class="lock"><img class="logo-img" src="logo.jpg" width="200" height="164" alt="Michelly Hair" style="margin:0 auto"><p class="lead" style="margin-top:18px">${t}</p></div>`;
+async function renderLive(k){
+  let cache=null; try{cache=JSON.parse(localStorage.getItem('mh_live')||'null')}catch(e){}
+  const has=cache&&cache.k===k;
+  if(has) renderCard(cache.d); else app.innerHTML=note('A abrir o teu cartão…');
+  try{
+    const r=await fetch(SB.url+'/rest/v1/rpc/cartao',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify({k})});
+    if(!r.ok) throw new Error('http '+r.status);
+    const j=await r.json();
+    if(!j){ app.innerHTML=note('Este cartão já não está disponível. Pede um link novo ao salão.'); return }
+    const d=liveToD(j);
+    try{localStorage.setItem('mh_card',k);localStorage.setItem('mh_live',JSON.stringify({k,d}))}catch(e){}
+    if(!has||JSON.stringify(cache.d)!==JSON.stringify(d)) renderCard(d);
+  }catch(e){ if(!has) app.innerHTML=note('Não foi possível abrir o cartão. Verifica a internet e tenta outra vez.') }
+}
 function read(){
   const h=location.hash.slice(1);
   if(h){ try{ const d=parse(h); if(d.t==='c'){ try{localStorage.setItem('mh_card',h)}catch(e){} } return d }catch(e){ return null } }
-  try{ const last=localStorage.getItem('mh_card'); if(last){ history.replaceState(null,'','#'+last); return parse(last) } }catch(e){}
   return null;
 }
 
@@ -422,7 +449,7 @@ function renderCard(d){
   ${d.h&&d.h.length?`<h2>Histórico</h2><div class="card" style="padding:4px 16px"><ul class="list-plain hist">
     ${d.h.map(v=>`<li><span class="hi${v.r?' gold':''}">${v.r?I.gift:svcIcon(v.s)}</span><span class="ht">${esc(v.s.replace(/\s*\(oferta do cartão\)/i,''))}${v.r?'<small style="color:var(--gold-d)">Oferta do cartão</small>':''}</span><span>${fD(v.d)}</span></li>`).join('')}</ul></div>`:''}
 
-  <p class="tiny mut center" style="margin-top:22px">Atualizado a ${fD(d.u)} · recebes um link novo depois de cada visita</p>
+  <p class="tiny mut center" style="margin-top:22px">${d.live?'Este link mostra sempre o teu cartão atualizado. Guarda-o!':`Atualizado a ${d.u?fD(d.u):''} · recebes um link novo depois de cada visita`}</p>
   <p class="privacy tiny mut" style="line-height:1.5">${I.shield}<span>Os teus dados são guardados só pelo ${esc(sl.n||'salão')}, com a tua autorização, para gerir as tuas visitas e enviar-te lembretes. Não são partilhados. Para os consultar, corrigir ou apagar, ou para deixares de receber mensagens, fala com a ${esc(owner)}.</span></p>
   </div>`;
   document.getElementById('share').onclick=async()=>{const t=shareTxt;if(navigator.share){try{await navigator.share({text:t})}catch(e){}}else{location.href=wa('',t)}};
@@ -480,6 +507,9 @@ function renderVoucher(v){
 }
 
 function render(){
+  if(!location.hash.slice(1)){ try{ const last=localStorage.getItem('mh_card'); if(last) history.replaceState(null,'','#'+last) }catch(e){} }
+  const k=location.hash.slice(1);
+  if(LIVE.test(k)) return renderLive(k);
   const d=read();
   if(d&&d.t==='c') return renderCard(d);
   if(d&&d.t==='v') return renderVoucher(d);

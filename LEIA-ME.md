@@ -5,7 +5,8 @@ Web app para o telemóvel. Não se instala nada e não tem mensalidade. As clien
 | Ficheiro | Para quê |
 |---|---|
 | `index.html` + `app.js` | **Painel da cabeleireira** (login + PIN) |
-| `supabase.sql` | Cria a tabela e as regras de acesso no Supabase (corre-se uma vez) |
+| `supabase.sql` | Cria a tabela, as regras de acesso e a função do cartão no Supabase |
+| `og-cartao.png` | Imagem pequena que aparece na pré-visualização do link no WhatsApp |
 | `c.html` | **Cartão da cliente** e **vale-oferta** (abertos pelo link do WhatsApp) |
 | `salao.js` | Dados fixos do salão (telemóvel, Instagram, link do Google). O que estiver aqui não vai no link, que fica mais curto |
 | `cartao.html` | Só reencaminha os links antigos para `c.html` |
@@ -57,5 +58,5 @@ O endereço tem de ser `https://` (os dois serviços já o são).
 - Para usar noutro telemóvel ou computador basta entrar com o mesmo email e palavra-passe.
 - Uma **cópia de segurança** em ficheiro de vez em quando (Mais → *Fazer cópia de segurança*) continua a ser boa ideia.
 - No plano grátis, o Supabase põe o projeto em pausa se ninguém o usar durante 7 dias. Se acontecer, reativa-se no painel do Supabase.
-- O cartão da cliente é uma "fotografia" do momento em que foi enviado. Depois de cada visita envia o link novo.
+- O link do cartão é curto (ex.: `/c#Ab3xK9q`) e está sempre atualizado: a cliente pode guardá-lo e voltar a abri-lo quando quiser. Se apagares a cliente, o link deixa de funcionar.
 - O WhatsApp gratuito não permite envios automáticos. Por isso a app prepara cada mensagem e basta um toque para enviar.
